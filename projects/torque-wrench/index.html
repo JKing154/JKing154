@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="MAE 3270 design project: a 3/8 in drive, 600 in-lbf beam torque wrench sized with hand calculations and checked with FEM in ANSYS. Titanium handle, 1.49 in of deflection at rated torque.">
+<meta property="og:title" content="Torque Wrench Design | James King">
+<meta property="og:description" content="A 600 in-lbf indicating torque wrench: hand calcs, material selection, CAD, and ANSYS FEM.">
+<meta property="og:image" content="https://jking154.github.io/JKing154/projects/torque-wrench/img/ti-stress.png">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="../../favicon.png?v=2">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png?v=2">
+<title>Torque Wrench Design | James King</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css?v=21">
+<style>
+  /* ---- page-only styles for the torque wrench write-up ---- */
+
+  .wr .entry-text p{ font-size: 15px; line-height: 1.65; margin: 0 0 16px; }
+  .wr .entry-text h3{ font-size: 18px; letter-spacing: -0.01em; margin: 34px 0 12px; }
+  .wr .entry-text h3:first-child{ margin-top: 0; }
+  .wr .entry-text a{ color: var(--accent); border-bottom: 1px solid var(--accent-soft); }
+  .wr .entry-text a:hover{ border-bottom-color: var(--accent); }
+  .wr sub, .wr sup{ line-height: 0; }
+
+  /* figures: keep the whole image visible, never crop a plot */
+  .wr-fig{ margin: 4px 0 26px; }
+  .wr-fig .img-slot{ aspect-ratio: auto; border: 1px solid var(--hairline); background: #fff; }
+  .wr-fig.dark .img-slot{ background: #3a3a3a; }
+  .wr-fig .img-slot img{ height: auto; object-fit: contain; object-position: center; }
+  .wr-fig .img-caption{ text-align: left; font-size: 11.5px; line-height: 1.55; margin-top: 8px; }
+  .wr-fig.narrow{ max-width: 620px; }
+
+  /* equations */
+  .wr math{ font-size: 1.2em; }
+  .wr .callout-card math[display="block"]{ margin: 14px 0 6px; }
+  .wr-eq-wide{ grid-column: 1 / -1; }
+  .wr-eq-scroll{ overflow-x: auto; }
+
+  /* tables */
+  .wr-scroll{ overflow-x: auto; margin: 0 0 18px; }
+  .wr-scroll .data-table{ margin: 0; min-width: 560px; }
+  .wr .data-table td.wr-sel, .wr .data-table th.wr-sel{ background: var(--accent-soft); font-weight: 600; }
+  .wr .data-table td:first-child{ font-family: var(--font-sans); }
+  .wr-note{ font-size: 13px !important; color: var(--graphite); }
+  .wr-pass, .wr-fail, .wr-warn{ display: inline-block; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 20px; }
+  .wr-pass{ background: #E3F1E8; color: #2E7D4F; }
+  .wr-fail{ background: #F7E1E1; color: #B23A3A; }
+  .wr-warn{ background: #FBF0D9; color: #8A6100; }
+
+
+  /* assignment questions */
+  .wr-q{ border-left: 3px solid var(--accent); background: #FCFBF8; padding: 12px 16px; margin: 26px 0 14px; border-radius: 0 4px 4px 0; }
+  .wr-q .callout-label{ display: block; margin-bottom: 4px; }
+  .wr-q p{ margin: 0 !important; font-style: italic; color: var(--ink); }
+
+  /* MATLAB code */
+  .wr-code{ border: 1px solid var(--hairline); border-radius: 4px; background: #FCFBF8; margin: 0 0 22px; overflow: hidden; }
+  .wr-code summary{ cursor: pointer; padding: 12px 16px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.03em; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  .wr-code summary::-webkit-details-marker{ display: none; }
+  .wr-code summary::after{ content: "SHOW +"; color: var(--accent); font-weight: 600; flex-shrink: 0; }
+  .wr-code[open] summary::after{ content: "HIDE \2212"; }
+  .wr-code pre{ margin: 0; padding: 16px 18px; background: var(--night); color: var(--on-night); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; overflow-x: auto; }
+
+  .wr-hero-wide{ aspect-ratio: 1631 / 637; background: #3a3a3a; }
+  .wr-hero-wide img{ object-fit: contain; }
+  .wr-hero-crop{ aspect-ratio: 2 / 1; }
+  .wr-hero-crop img{ object-position: 35% 50%; }
+  .wr .compare-head, .wr .compare-row{ grid-template-columns: 1.3fr 1fr 28px 1fr 0.9fr; }
+</style>
+</head>
+<body class="wr">
+<div class="curtain" aria-hidden="true"><span class="curtain-mark">JK</span><span class="curtain-sub">JAMES KING · MECHANICAL ENGINEERING</span></div>
+<header class="nav">
+  <div class="nav-inner">
+    <a href="../../index.html" class="nav-mark">James King</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">MENU</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="../../index.html">Home</a>
+      <a href="../../internships.html">Internships</a>
+      <a href="../../projects.html">Projects</a>
+      <a href="../../resume.html" class="nav-cta">Resume</a>
+      <a href="https://linkedin.com/in/jamesk2" target="_blank" rel="noopener">LinkedIn ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-band">
+<div class="bp-grid"></div>
+<div class="page-header">
+  <div class="eyebrow">MAE 3270 · DESIGN PROJECT · FALL 2026</div>
+  <h1>Torque Wrench Design</h1>
+  <p>A 3/8 in drive torque wrench rated for 600 in-lbf that reads torque by how far its handle bends. Sized by hand, modeled in CAD, and checked with FEM in ANSYS. Partner project with Davis Rattanavijai.</p>
+</div>
+</div>
+
+<section class="content">
+
+  <nav class="jump-nav" aria-label="Jump to section">
+    <a href="#overview">Overview</a>
+    <a href="#method">Hand Calcs</a>
+    <a href="#baseline">Baseline</a>
+    <a href="#baseline-compare">Hand vs FEM</a>
+    <a href="#material">Material</a>
+    <a href="#cad">CAD</a>
+    <a href="#fem">FEM</a>
+    <a href="#sustainability">Cost &amp; Sustainability</a>
+    <a href="#reflection">Reflection</a>
+  </nav>
+
+  <!-- ===================== 00 OVERVIEW ===================== -->
+  <article class="entry" id="overview">
+    <div class="entry-head">
+      <span class="entry-index">00</span>
+      <h2 class="entry-title">Overview</h2>
+      <span class="entry-sub">Partner: Davis Rattanavijai</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="hero-feature">
+        <div class="hero-left">
+          <div class="hero-number">
+            <div class="hero-number-val"><span data-countup="1.49" data-suffix=" in">1.49 in</span></div>
+            <div class="hero-number-label">LOAD POINT DEFLECTION AT 600 IN-LBF (FEM) · NEED ≥ 1</div>
+          </div>
+          <div class="hero-substats">
+            <div class="hero-substat">
+              <div class="val">2.4×</div>
+              <div class="lbl">BASELINE DEFLECTION (HAND CALC)</div>
+            </div>
+            <div class="hero-substat">
+              <div class="val">−41%</div>
+              <div class="lbl">HANDLE WEIGHT, 1.04 → 0.62 LB</div>
+            </div>
+          </div>
+          <p class="hero-blurb">The baseline M42 steel handle only bends 0.42 in and fails the crack growth check. Our Ti-6Al-4V handle is the same 16 in long, bends more than 1 in, and passes every requirement in the hand calcs. The FEM backed that up and also found a hot spot at the drive that the hand calcs couldn't see.</p>
+        </div>
+        <div class="hero-right">
+          <div class="bento-cell wr-hero-wide">
+            <img src="img/ti-deformation.png" alt="ANSYS total deformation of the titanium wrench, 1.4917 in maximum at the end of the handle">
+            <span class="bento-cap">TOTAL DEFORMATION · TI-6AL-4V</span>
+          </div>
+          <div class="bento-cell wr-hero-crop">
+            <img src="img/ti-stress.png" alt="ANSYS von Mises stress close-up at the square drive, 118.9 ksi peak at the base of the drive">
+            <span class="bento-cap">VON MISES · PEAK AT THE DRIVE BASE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry-text">
+        <h3>The Brief</h3>
+        <p>Design a non-ratcheting, 3/8 in drive, horizontally indicating torque wrench rated for 600 in-lbf. The handle is the sensor: the more it deflects at the rated torque, the easier the wrench is to read. Any material is allowed, but it should also be cheap, easy to machine, light, recyclable, and corrosion resistant.</p>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Deflection</dt><dd>at least 1 in at the load point under 600 in-lbf</dd></div>
+          <div class="kv-row"><dt>Static</dt><dd>safety factor X<sub>o</sub> ≥ 2 on yield (ductile) or ultimate strength (brittle)</dd></div>
+          <div class="kv-row"><dt>Crack growth</dt><dd>safety factor X<sub>K</sub> ≥ 2 for an assumed 0.04 in (1 mm) deep edge crack</dd></div>
+          <div class="kv-row"><dt>Fatigue</dt><dd>safety factor X<sub>S</sub> ≥ 1.5 for a fully reversed ±600 in-lbf torque, 10<sup>5</sup> cycles</dd></div>
+        </dl>
+
+        <h3>Who Did What</h3>
+        <div class="callout-grid">
+          <div class="callout-card">
+            <div class="callout-label">DAVIS RATTANAVIJAI · PARTNER</div>
+            <div class="callout-title">Hand calcs, material study, and CAD</div>
+            <div class="callout-desc">Wrote the MATLAB script, pulled the material data from Granta, iterated the dimensions, and built the CAD model. His write-up is <a href="https://dr8806.github.io/portfolio/projects/wrench-design.html" target="_blank" rel="noopener">here ↗</a>.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">JAMES KING · ME</div>
+            <div class="callout-title">FEM in ANSYS</div>
+            <div class="callout-desc">Imported the CAD, set up the loads and boundary conditions, meshed and solved the models, and compared the FEM results against the hand calcs.</div>
+          </div>
+        </div>
+
+        <h3>Baseline vs. Our Design</h3>
+        <div class="compare">
+          <div class="compare-head"><span>HAND CALC</span><span>M42 BASELINE</span><span></span><span class="new">TI-6AL-4V</span><span>CHANGE</span></div>
+          <div class="compare-row"><span class="metric">Deflection</span><span class="old">0.421 in</span><span class="arrow">→</span><span class="new">1.027 in</span><span class="delta">+144%</span></div>
+          <div class="compare-row"><span class="metric">Crack growth SF</span><span class="old">1.06 ✗</span><span class="arrow">→</span><span class="new">4.86 ✓</span><span class="delta">NOW PASSES</span></div>
+          <div class="compare-row"><span class="metric">Static SF</span><span class="old">10.41</span><span class="arrow">→</span><span class="new">2.88</span><span class="delta neutral">STILL ≥ 2</span></div>
+          <div class="compare-row"><span class="metric">Fatigue SF</span><span class="old">4.22</span><span class="arrow">→</span><span class="new">1.52</span><span class="delta neutral">STILL ≥ 1.5</span></div>
+          <div class="compare-row"><span class="metric">Weight</span><span class="old">1.04 lb</span><span class="arrow">→</span><span class="new">0.62 lb</span><span class="delta">−41%</span></div>
+          <div class="compare-row"><span class="metric">Material cost</span><span class="old">$6.26</span><span class="arrow">→</span><span class="new">$7.65</span><span class="delta neutral">+22%</span></div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 01 METHOD ===================== -->
+  <article class="entry" id="method">
+    <div class="entry-head">
+      <span class="entry-index">01</span>
+      <h2 class="entry-title">Hand Calculation Method</h2>
+      <span class="entry-sub">Beam theory · MATLAB script by Davis Rattanavijai</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="img-wrap wr-fig narrow">
+          <div class="img-slot"><img src="img/handle-sketch.png" alt="Sketch of the wrench handle as a rectangular beam of length L, thickness b and width h, with torque T at the drive and force P at the far end" loading="lazy"></div>
+          <p class="img-caption">The handle is modeled as a cantilever fixed at the drive, with force P applied a distance L away to make the torque T = PL. It is b thick along the drive axis and h wide in the direction it bends.</p>
+        </div>
+
+        <p>Every check treats the handle as a cantilever fixed at the drive with a point load at the load point. The bending moment is largest at the drive, where it equals the full torque, so that is where stress is checked.</p>
+
+        <div class="callout-grid">
+          <div class="callout-card">
+            <div class="callout-label">LOAD AND SECTION</div>
+            <math display="block"><mi>P</mi><mo>=</mo><mfrac><mi>M</mi><mi>L</mi></mfrac><mspace width="1.4em"></mspace><mi>I</mi><mo>=</mo><mfrac><mrow><mi>b</mi><msup><mi>h</mi><mn>3</mn></msup></mrow><mn>12</mn></mfrac></math>
+            <div class="callout-desc">Force needed to make the rated torque M = 600 in-lbf, and the second moment of area of the rectangular handle.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">MAX BENDING STRESS</div>
+            <math display="block"><mi>σ</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mi>c</mi></mrow><mi>I</mi></mfrac><mo>=</mo><mfrac><mrow><mn>6</mn><mi>M</mi></mrow><mrow><mi>b</mi><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac></math>
+            <div class="callout-desc">At the drive, on the two edges of the handle, c = h/2 from the neutral axis.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">LOAD POINT DEFLECTION</div>
+            <math display="block"><mi>δ</mi><mo>=</mo><mfrac><mrow><mi>P</mi><msup><mi>L</mi><mn>3</mn></msup></mrow><mrow><mn>3</mn><mi>E</mi><mi>I</mi></mrow></mfrac></math>
+            <div class="callout-desc">Tip deflection of an end-loaded cantilever. Must be at least 1 in.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">STATIC SAFETY FACTOR</div>
+            <math display="block"><msub><mi>X</mi><mi>o</mi></msub><mo>=</mo><mfrac><msub><mi>σ</mi><mi>y</mi></msub><mi>σ</mi></mfrac></math>
+            <div class="callout-desc">Yield strength for a ductile material, ultimate strength for a brittle one. Must be at least 2.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">CRACK GROWTH SAFETY FACTOR</div>
+            <math display="block"><msub><mi>X</mi><mi>K</mi></msub><mo>=</mo><mfrac><msub><mi>K</mi><mrow><mi>I</mi><mi>C</mi></mrow></msub><mrow><mn>1.12</mn><mi>σ</mi><msqrt><mi>π</mi><mi>a</mi></msqrt></mrow></mfrac></math>
+            <div class="callout-desc">Edge crack of depth a = 0.04 in at the most stressed edge. The 1.12 is the free-edge correction. Must be at least 2.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">FATIGUE SAFETY FACTOR</div>
+            <math display="block"><msub><mi>X</mi><mi>S</mi></msub><mo>=</mo><mfrac><msub><mi>σ</mi><mi>f</mi></msub><mi>σ</mi></mfrac></math>
+            <div class="callout-desc">σ<sub>f</sub> is the fully reversed (R = −1) fatigue strength at 10<sup>5</sup> cycles, since the torque swings from +600 to −600 in-lbf. Must be at least 1.5.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">WEIGHT AND COST</div>
+            <math display="block"><mi>W</mi><mo>=</mo><mi>ρ</mi><mi>L</mi><mi>b</mi><mi>h</mi><mspace width="1.4em"></mspace><mtext>cost</mtext><mo>=</mo><mi>W</mi><mo>×</mo><mtext>$/lb</mtext></math>
+            <div class="callout-desc">Weight of the handle from the drive to the load point, times the material price.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">THE DESIGN LEVER</div>
+            <math display="block"><mi>δ</mi><mo>=</mo><mfrac><mn>2</mn><mn>3</mn></mfrac><mrow><mo>(</mo><mfrac><mi>σ</mi><mi>E</mi></mfrac><mo>)</mo></mrow><mfrac><msup><mi>L</mi><mn>2</mn></msup><mi>h</mi></mfrac></math>
+            <div class="callout-desc">Putting the stress and deflection formulas together shows the material only enters through σ/E. For a given length and width, the best material is the one with the most allowable stress per unit of stiffness. This drove the material choice.</div>
+          </div>
+        </div>
+
+        <details class="wr-code">
+          <summary>torque_wrench.m · MATLAB · written by Davis Rattanavijai (baseline inputs shown)</summary>
+<pre><code>%% MAE 3270 Torque Wrench - Hand Calculations
+clear; clc;
+
+% Inputs
+name     = 'M42 Steel';
+M        = 600;      % torque (in-lbf)
+L        = 16;       % drive to load point (in)
+h        = 0.45;     % width (in)
+b        = 0.5;      % thickness (in)
+E        = 32e6;     % Young's modulus (psi)
+su       = 370e3;    % yield or ultimate strength (psi)
+KIC      = 15e3;     % fracture toughness (psi*sqrt(in))
+sfatigue = 150e3;    % fatigue strength, 1e5 cycles, R = -1 (psi)
+rho      = 0.29;     % density (lb/in^3)
+cost_lb  = 6;        % cost ($/lb)
+a        = 0.04;     % crack depth (in)
+
+% Calculations
+F     = M/L;
+I     = b*h^3/12;
+sigma = M*(h/2)/I;
+delta = F*L^3/(3*E*I);
+
+Xo = su/sigma;
+XK = KIC/(1.12*sigma*sqrt(pi*a));
+XS = sfatigue/sigma;
+
+weight = rho*L*b*h;
+cost   = weight*cost_lb;
+
+% Output
+fprintf('%s\n', name);
+fprintf('load point deflection = %.3f in\n', delta);
+fprintf('max normal stress = %.2f ksi\n', sigma/1e3);
+fprintf('safety factor for strength = %.2f\n', Xo);
+fprintf('safety factor for crack growth = %.2f\n', XK);
+fprintf('safety factor for fatigue = %.2f\n', XS);
+fprintf('weight = %.2f lb\n', weight);
+fprintf('material cost = $%.2f\n', cost);</code></pre>
+        </details>
+        <p class="wr-note">The same script runs every design in this write-up. Only the inputs change: the material properties come from the tables in the Material section, and the dimensions are iterated until every requirement passes.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 02 BASELINE ===================== -->
+  <article class="entry" id="baseline">
+    <div class="entry-head">
+      <span class="entry-index">02</span>
+      <h2 class="entry-title">Baseline Design: M42 Steel</h2>
+      <span class="entry-sub">Given design · L = 16 in · h = 0.45 in · b = 0.5 in</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <h3>Inputs</h3>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Material</dt><dd>M42 tool steel</dd></div>
+          <div class="kv-row"><dt>Stiffness</dt><dd>E = 32 Msi, ν = 0.29</dd></div>
+          <div class="kv-row"><dt>Strength</dt><dd>σ<sub>u</sub> = 370 ksi, fatigue strength σ<sub>f</sub> = 150 ksi (10<sup>5</sup> cycles, R = −1)</dd></div>
+          <div class="kv-row"><dt>Toughness</dt><dd>K<sub>IC</sub> = 15 ksi√in</dd></div>
+          <div class="kv-row"><dt>Density, price</dt><dd>0.29 lb/in³, $6/lb</dd></div>
+        </dl>
+
+        <h3>Hand Calculation Results</h3>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Quantity</th><th>Result</th><th>Required</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Max normal stress, σ</td><td>35.56 ksi</td><td>–</td><td></td></tr>
+              <tr><td>Load point deflection, δ</td><td>0.421 in</td><td>≥ 1 in</td><td><span class="wr-fail">FAILS</span></td></tr>
+              <tr><td>Static safety factor, X<sub>o</sub></td><td>10.41</td><td>≥ 2</td><td><span class="wr-pass">PASSES</span></td></tr>
+              <tr><td>Crack growth safety factor, X<sub>K</sub></td><td>1.06</td><td>≥ 2</td><td><span class="wr-fail">FAILS</span></td></tr>
+              <tr><td>Fatigue safety factor, X<sub>S</sub></td><td>4.22</td><td>≥ 1.5</td><td><span class="wr-pass">PASSES</span></td></tr>
+              <tr><td>Weight</td><td>1.04 lb</td><td>–</td><td></td></tr>
+              <tr><td>Material cost</td><td>$6.26</td><td>–</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="img-wrap wr-fig narrow" style="max-width:452px">
+          <div class="img-slot"><img src="img/m42-hand-output.png" alt="MATLAB output for the baseline: deflection 0.421 in, max normal stress 35.56 ksi, safety factors 10.41 strength, 1.06 crack growth, 4.22 fatigue, weight 1.04 lb, cost $6.26" loading="lazy"></div>
+          <p class="img-caption">MATLAB output for the baseline. It matches the sample numbers given in the assignment, which checks the script.</p>
+        </div>
+        <p>The baseline is too stiff and too brittle. It only bends 0.42 in, and M42's low fracture toughness (15 ksi√in) leaves almost no margin against a 0.04 in crack. It has a huge static margin it can't use, since the crack check limits it long before yield does.</p>
+
+        <h3>FEM Results</h3>
+        <p>The baseline was run in ANSYS with the rated 600 in-lbf applied as a 37.5 lbf sideways force on the end of the handle, 16 in from the drive, and the upper 0.4 in of the drive clamped the way a socket grips it.</p>
+        <div class="img-wrap wr-fig dark">
+          <div class="img-slot"><img src="img/m42-stress.png" alt="ANSYS von Mises stress for the M42 baseline: 177.6 ksi maximum at the base of the drive, blue upper drive where it is clamped, blue neutral axis stripe down the top of the handle" loading="lazy"></div>
+          <p class="img-caption">Baseline M42 equivalent (von Mises) stress, in psi. Peak of 177.6 ksi where the drive meets the handle.</p>
+        </div>
+        <div class="img-wrap wr-fig dark">
+          <div class="img-slot"><img src="img/m42-deformation.png" alt="ANSYS total deformation for the M42 baseline: 0.467 in maximum at the end of the handle" loading="lazy"></div>
+          <p class="img-caption">Baseline M42 total deformation, in inches. 0.467 in at the load point.</p>
+        </div>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Quantity</th><th>Hand calc</th><th>FEM</th><th>Difference</th></tr></thead>
+            <tbody>
+              <tr class="selected-row"><td>Max stress, anywhere</td><td>35.56 ksi (handle bending)</td><td>177.6 ksi (von Mises, base of the drive)</td><td>5.0×</td></tr>
+              <tr><td>Handle bending stress near the drive</td><td>35.56 ksi</td><td>20–39 ksi band</td><td>agrees</td></tr>
+              <tr class="selected-row"><td>Load point deflection</td><td>0.421 in</td><td>0.467 in</td><td>+11%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 03 BASELINE COMPARISON ===================== -->
+  <article class="entry" id="baseline-compare">
+    <div class="entry-head">
+      <span class="entry-index">03</span>
+      <h2 class="entry-title">Baseline: Hand Calc vs. FEM</h2>
+      <span class="entry-sub">Where beam theory holds, and where it doesn't</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="wr-q">
+          <span class="callout-label">QUESTION 1 · STRESS</span>
+          <p>How do the FEM and hand calculated maximum normal stresses compare? If they differ significantly, why?</p>
+        </div>
+        <p>The FEM peak of 177.6 ksi is about five times the 35.56 ksi hand value, but it isn't in the handle. It sits at the corner where the drive meets the handle. The hand calc only covers bending of the handle, and three things it leaves out all stack up at that corner:</p>
+        <ul class="num-list">
+          <li><strong>Torsion in the drive.</strong> Only the bottom 0.1 in of the drive is free between the clamp and the handle, and the full 600 in-lbf passes through it. For a 0.375 in square bar in torsion, τ<sub>max</sub> = T / (0.208a³) = 54.7 ksi, or √3 × 54.7 = 94.7 ksi von Mises. That's the green and yellow band around the bottom of the drive in the plot. The blue above it is the clamped part, which barely strains.</li>
+          <li><strong>A sharp corner.</strong> The drive meets the handle at a re-entrant corner, which concentrates the stress on top of the torsion. That's what takes the peak from about 95 ksi to 178 ksi.</li>
+          <li><strong>Mesh sensitivity.</strong> At a sharp corner the peak keeps climbing as the mesh is refined, so 177.6 ksi is a local value that depends on the mesh, not a converged one.</li>
+        </ul>
+        <p>Away from the drive, the FEM agrees with beam theory. The top of the handle has a blue stripe down the middle, which is the neutral axis, and its edges sit in the 20–39 ksi band around the 35.6 ksi hand value. The 2 in of handle behind the drive is dark blue because it carries no load. Even at the 177.6 ksi peak, M42's 370 ksi strength still gives a static safety factor of 2.1, so the baseline's problems are deflection and crack growth, not strength.</p>
+
+        <div class="wr-q">
+          <span class="callout-label">QUESTION 2 · DEFLECTION</span>
+          <p>How do the FEM and hand calculated displacements compare? If they differ, why?</p>
+        </div>
+        <p>The FEM gives 0.467 in, 11% more than the 0.421 in hand value, so beam theory is close here. The beam formula assumes the handle is perfectly clamped at the drive centerline, and the extra deflection comes from the root of the handle not being perfectly rigid:</p>
+        <ul class="num-list">
+          <li><strong>The drive twists.</strong> The bottom 0.1 in of the drive is free to twist under the full torque. As a square bar in torsion, θ = Tℓ / (0.141Ga⁴) = 0.0017 rad for M42 (G = 12.4 Msi), which adds 16 in × 0.0017 ≈ 0.03 in at the load point. That brings the hand estimate to 0.449 in, within 4% of the FEM.</li>
+          <li><strong>The joint isn't rigid.</strong> The handle material under and around the drive deforms locally, so the root of the handle isn't a perfect clamp. That accounts for most of the last 0.02 in.</li>
+        </ul>
+        <p>Shear deformation is not the cause. For a 16 in long, 0.45 in deep handle it adds less than 0.1% to the deflection.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 04 MATERIAL ===================== -->
+  <article class="entry" id="material">
+    <div class="entry-head">
+      <span class="entry-index">04</span>
+      <h2 class="entry-title">Our Design: Choosing the Material</h2>
+      <span class="entry-sub">Granta EduPack data · conservative end of every range</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <h3>Candidates</h3>
+        <p>Four common options from the Granta database. Every design was run with the conservative end of each range: the low end of the strengths and toughness, and the high end of E, density, and price.</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Property</th><th>17-4PH H1100</th><th>AISI 4140</th><th>AISI 6150</th><th class="wr-sel">Ti-6Al-4V</th></tr></thead>
+            <tbody>
+              <tr><td>Young's modulus, E (Msi)</td><td>28.6–30</td><td>30.2–31.3</td><td>29.2–30.7</td><td class="wr-sel">16–17.3</td></tr>
+              <tr><td>Yield strength, σ<sub>y</sub> (ksi)</td><td>115–127</td><td>53.7–66.7</td><td>53.7–66</td><td class="wr-sel">114–132</td></tr>
+              <tr><td>Tensile strength, σ<sub>u</sub> (ksi)</td><td>140–155</td><td>86.3–104</td><td>86.3–107</td><td class="wr-sel">125–142</td></tr>
+              <tr><td>Fracture toughness, K<sub>IC</sub> (ksi√in)</td><td>125–153</td><td>69.2–109</td><td>70.1–112</td><td class="wr-sel">76.4–97.4</td></tr>
+              <tr><td>Fatigue strength, 10<sup>5</sup> cycles, R = −1 (ksi)</td><td>72–100</td><td>50–72</td><td>49–74</td><td class="wr-sel">60–78</td></tr>
+              <tr><td>Density, ρ (lb/in³)</td><td>0.283–0.285</td><td>0.282–0.285</td><td>0.282–0.285</td><td class="wr-sel">0.159–0.161</td></tr>
+              <tr><td>Price ($/lb)</td><td>2.99–3.36</td><td>0.49–0.74</td><td>0.48–0.73</td><td class="wr-sel">10.8–12.4</td></tr>
+              <tr><td>Fresh water corrosion</td><td>Excellent</td><td>Acceptable</td><td>Acceptable</td><td class="wr-sel">Excellent</td></tr>
+              <tr><td>Salt water corrosion</td><td>Excellent</td><td>Limited use</td><td>Limited use</td><td class="wr-sel">Excellent</td></tr>
+              <tr><td>Machining speed (sfm)</td><td>45</td><td>82</td><td>82</td><td class="wr-sel">38.2</td></tr>
+              <tr><td>Recyclable</td><td>Yes</td><td>Yes</td><td>Yes</td><td class="wr-sel">Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="wr-note">4140, 6150, and Ti-6Al-4V are annealed. Granta lists fatigue strength at 10<sup>7</sup> cycles, so the 10<sup>5</sup> cycle values are read off each material's S-N curve. A higher machining speed means the material is easier to machine.</p>
+
+        <h3>Why Titanium Wins: Allowable Stress per Unit Stiffness</h3>
+        <p>From the design lever, δ = (2/3)(σ/E)(L²/h). Each material's allowable stress is the lowest of its three limits: σ<sub>y</sub>/2 for yield, σ<sub>f</sub>/1.5 for fatigue, and K<sub>IC</sub>/(2 × 1.12√(πa)) for crack growth. Dividing by E gives one number for how far a material can bend before any requirement fails.</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Material</th><th>Limiting check</th><th>Allowable σ (ksi)</th><th>σ<sub>allow</sub>/E (×10⁻³)</th><th>Max δ at L = 16 in, h = 0.38 in</th></tr></thead>
+            <tbody>
+              <tr><td>M42 (baseline)</td><td>crack growth</td><td>18.9</td><td>0.59</td><td>0.27 in</td></tr>
+              <tr><td>AISI 4140</td><td>yield</td><td>26.9</td><td>0.86</td><td>0.39 in</td></tr>
+              <tr><td>AISI 6150</td><td>yield</td><td>26.9</td><td>0.87</td><td>0.39 in</td></tr>
+              <tr><td>17-4PH H1100</td><td>fatigue</td><td>48.0</td><td>1.60</td><td>0.72 in</td></tr>
+              <tr class="selected-row"><td>Ti-6Al-4V</td><td>fatigue</td><td>40.0</td><td>2.31</td><td>1.04 in ✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Titanium's low modulus, about 17 Msi or a bit over half of steel's, is exactly what a bending-beam sensor wants. It's the only candidate that can reach 1 in at the baseline's 16 in length. The steels can only get there with a longer or thinner handle, and a thinner handle has to get thicker (b grows as 1/h²) to hold the stress, so they get heavy fast. That's why 4140 and 6150 ended up 1.6 in thick and over 3 lb.</p>
+
+        <h3>Iterated Designs</h3>
+        <p>Each material was run through the script, changing L, h, and b until every requirement passed.</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Quantity</th><th>Required</th><th>17-4PH H1100</th><th>AISI 4140</th><th>AISI 6150</th><th class="wr-sel">Ti-6Al-4V</th></tr></thead>
+            <tbody>
+              <tr><td>Length, L (in)</td><td>–</td><td>20</td><td>24</td><td>24</td><td class="wr-sel">16</td></tr>
+              <tr><td>Width, h (in)</td><td>–</td><td>0.39</td><td>0.29</td><td>0.29</td><td class="wr-sel">0.38</td></tr>
+              <tr><td>Thickness, b (in)</td><td>–</td><td>0.50</td><td>1.60</td><td>1.60</td><td class="wr-sel">0.63</td></tr>
+              <tr><td>Deflection, δ (in)</td><td>≥ 1</td><td>1.079</td><td>1.132</td><td>1.154</td><td class="wr-sel">1.027</td></tr>
+              <tr><td>Max normal stress, σ (ksi)</td><td>–</td><td>47.34</td><td>26.75</td><td>26.75</td><td class="wr-sel">39.57</td></tr>
+              <tr><td>Static SF, X<sub>o</sub></td><td>≥ 2</td><td>2.43</td><td>2.01</td><td>2.01</td><td class="wr-sel">2.88</td></tr>
+              <tr><td>Crack growth SF, X<sub>K</sub></td><td>≥ 2</td><td>6.65</td><td>6.51</td><td>6.60</td><td class="wr-sel">4.86</td></tr>
+              <tr><td>Fatigue SF, X<sub>S</sub></td><td>≥ 1.5</td><td>1.52</td><td>1.87</td><td>1.83</td><td class="wr-sel">1.52</td></tr>
+              <tr><td>Weight, W (lb)</td><td>–</td><td>1.11</td><td>3.17</td><td>3.17</td><td class="wr-sel">0.62</td></tr>
+              <tr><td>Material cost ($)</td><td>–</td><td>3.73</td><td>2.35</td><td>2.32</td><td class="wr-sel">7.65</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Chosen Material: Ti-6Al-4V (Annealed)</h3>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Young's modulus</dt><dd>16–17.3 Msi. Used 17.3, the stiff end, so the deflection is not overestimated</dd></div>
+          <div class="kv-row"><dt>Yield strength</dt><dd>114–132 ksi (used 114). Ductile, so yield is the static criterion</dd></div>
+          <div class="kv-row"><dt>Tensile strength</dt><dd>125–142 ksi</dd></div>
+          <div class="kv-row"><dt>Fracture toughness</dt><dd>76.4–97.4 ksi√in (used 76.4), five times M42's</dd></div>
+          <div class="kv-row"><dt>Fatigue strength</dt><dd>60–78 ksi at 10<sup>5</sup> cycles, R = −1 (used 60). This is the active constraint</dd></div>
+          <div class="kv-row"><dt>Density</dt><dd>0.159–0.161 lb/in³, a little over half of steel's</dd></div>
+          <div class="kv-row"><dt>Price</dt><dd>$10.8–12.4/lb (used $12.40)</dd></div>
+        </dl>
+        <div class="img-wrap wr-fig narrow" style="max-width:736px">
+          <div class="img-slot"><img src="img/ti-hand-output.png" alt="MATLAB output for the Ti-6Al-4V design: deflection 1.027 in, max normal stress 39.57 ksi, safety factors 2.88 strength, 4.86 crack growth, 1.52 fatigue, weight 0.62 lb, cost $7.65" loading="lazy"></div>
+          <p class="img-caption">MATLAB output for the final handle: Ti-6Al-4V, L = 16 in, h = 0.38 in, b = 0.63 in. Every requirement passes.</p>
+        </div>
+        <div class="callout-grid">
+          <div class="callout-card">
+            <div class="callout-label">WHY IT WON</div>
+            <div class="callout-title">Same length as the baseline at 60% of the weight</div>
+            <div class="callout-desc">It keeps the baseline's 16 in handle, so it fits the same spaces and feels the same to use. At 0.62 lb it's the lightest design, and it needs no coating to resist corrosion. Fatigue is the limiting check (X<sub>S</sub> = 1.52), so the section is as small as it can be.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">TRADE-OFF</div>
+            <div class="callout-title">Highest material cost and slowest to machine</div>
+            <div class="callout-desc">It costs about $3.90 more in material than the 17-4PH design. But 17-4PH needs a 20 in handle and weighs almost twice as much. We judged a shorter, lighter tool worth the extra few dollars.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 05 CAD ===================== -->
+  <article class="entry" id="cad">
+    <div class="entry-head">
+      <span class="entry-index">05</span>
+      <h2 class="entry-title">CAD Model</h2>
+      <span class="entry-sub">CAD by Davis Rattanavijai</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="img-wrap wr-fig">
+          <div class="img-slot"><img src="img/ti-cad.png" alt="CAD model of the titanium wrench: 0.38 by 0.63 in handle, 16 in from the drive to the load point, 2 in behind the drive, 0.375 in square drive 0.5 in tall with a 0.03 in fillet at its base" loading="lazy"></div>
+          <p class="img-caption">CAD model with the key dimensions, built straight from the hand calc results.</p>
+        </div>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Handle section</dt><dd>h = 0.38 in wide (the bending direction) × b = 0.63 in thick</dd></div>
+          <div class="kv-row"><dt>Drive to load point</dt><dd>L = 16 in, with the load applied at the end of the handle</dd></div>
+          <div class="kv-row"><dt>Behind the drive</dt><dd>2 in, so the drive isn't at the very end of the bar</dd></div>
+          <div class="kv-row"><dt>Drive</dt><dd>standard 3/8 in (0.375 in) square, 0.5 in tall</dd></div>
+          <div class="kv-row"><dt>Fillet</dt><dd>R = 0.03 in where the drive meets the handle</dd></div>
+        </dl>
+        <p>The 0.375 in drive is almost as wide as the 0.38 in handle. That detail turned out to matter in the FEM.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 06 FEM ===================== -->
+  <article class="entry" id="fem">
+    <div class="entry-head">
+      <span class="entry-index">06</span>
+      <h2 class="entry-title">FEM of Our Design</h2>
+      <span class="entry-sub">ANSYS Mechanical 2026 R1 · Static Structural · my part of the project</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <h3>Loads and Boundary Conditions</h3>
+        <div class="img-wrap wr-fig dark">
+          <div class="img-slot"><img src="img/ti-loads-bcs.png" alt="ANSYS setup: A, fixed displacement on the top face of the drive; B, 37.5 lbf force on the end face of the handle" loading="lazy"></div>
+          <p class="img-caption">A: the top face of the drive is held fixed. B: 37.5 lbf on the end face of the handle, 16 in from the drive, pushing sideways in the plane the wrench turns in.</p>
+        </div>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Support (A)</dt><dd>top face of the 3/8 in drive held fixed (zero displacement). This stands in for the socket gripping the drive.</dd></div>
+          <div class="kv-row"><dt>Load (B)</dt><dd>F = T / L = 600 in-lbf / 16 in = 37.5 lbf on the end face of the handle, perpendicular to the handle, which makes the rated 600 in-lbf about the drive</dd></div>
+          <div class="kv-row"><dt>Material</dt><dd>Ti-6Al-4V, linear elastic</dd></div>
+          <div class="kv-row"><dt>Mesh</dt><dd>tetrahedral, refined around the drive and fillet where the stress changes quickly, coarser along the handle where it doesn't</dd></div>
+        </dl>
+
+        <h3>Stress Contour</h3>
+        <div class="img-wrap wr-fig dark">
+          <div class="img-slot"><img src="img/ti-stress.png" alt="ANSYS equivalent von Mises stress near the drive: 118.9 ksi maximum at the base of the drive, drive faces yellow to orange, low stress at the drive corner, and a blue neutral axis band down the top of the handle" loading="lazy"></div>
+          <p class="img-caption">Equivalent (von Mises) stress near the drive, in psi. Peak of 118.9 ksi at the base of the drive.</p>
+        </div>
+        <p>The plot is worth reading closely, because almost every feature in it can be checked by hand:</p>
+        <ul class="num-list">
+          <li><strong>The handle bends like a beam.</strong> The dark blue stripe down the middle of the top face is the neutral axis, with stress rising toward both edges. That's what sideways bending should look like. Next to the drive the handle edges sit in the 26–53 ksi bands, around the 39.6 ksi hand value. The handle stress is nearly uniaxial, so von Mises here is the same as the max normal stress.</li>
+          <li><strong>The drive is in torsion.</strong> The faces of the drive are yellow to orange (about 80–105 ksi), while its vertical corner is cyan. That's the signature of a square bar in torsion: shear is zero at the corners and peaks mid-face. Hand check: τ<sub>max</sub> = T/(0.208a³) = 54.7 ksi, or √3 × 54.7 = 94.7 ksi von Mises. Right in the band.</li>
+          <li><strong>The peak is where the two meet.</strong> Because the drive is nearly as wide as the handle, the handle's most stressed edges run straight into the drive's base and its small fillet. The torsion, the bending, and the corner all add up there to the 118.9 ksi peak.</li>
+        </ul>
+
+        <h3>Results vs. Hand Calcs</h3>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Quantity</th><th>Hand calc</th><th>FEM</th><th>Takeaway</th></tr></thead>
+            <tbody>
+              <tr class="selected-row"><td>Load point deflection</td><td>1.027 in</td><td>1.492 in</td><td>FEM 45% higher, both ≥ 1 in <span class="wr-pass">PASSES</span></td></tr>
+              <tr><td>Handle stress at the drive</td><td>39.6 ksi</td><td>26–53 ksi bands</td><td>agrees</td></tr>
+              <tr><td>Drive torsion, von Mises</td><td>94.7 ksi</td><td>≈ 80–105 ksi bands</td><td>agrees</td></tr>
+              <tr><td>Max stress, anywhere</td><td>39.6 ksi (handle only)</td><td>118.9 ksi (von Mises, drive base)</td><td>hot spot the beam model can't see <span class="wr-warn">CHECK</span></td></tr>
+              <tr><td>Sensitivity</td><td>1.71 in per 1000 in-lbf</td><td>2.49 in per 1000 in-lbf</td><td>1 in of travel ≈ 400 in-lbf</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Why the FEM Bends More</h3>
+        <p>Beam theory says 1.027 in and ANSYS says 1.492 in. Because the model is held at the top of the drive, the whole 0.5 in drive twists under the torque before the handle even starts to bend. Treating the drive as a square bar in torsion:</p>
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">DRIVE TWIST</div>
+            <div class="wr-eq-scroll"><math display="block"><mi>θ</mi><mo>=</mo><mfrac><mrow><mi>T</mi><mi>ℓ</mi></mrow><mrow><mn>0.141</mn><mi>G</mi><msup><mi>a</mi><mn>4</mn></msup></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>(</mo><mn>600</mn><mo>)</mo><mo>(</mo><mn>0.5</mn><mo>)</mo></mrow><mrow><mn>0.141</mn><mo>(</mo><mn>6.45</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mo>)</mo><mo>(</mo><mn>0.375</mn><msup><mo>)</mo><mn>4</mn></msup></mrow></mfrac><mo>=</mo><mn>0.0167</mn><mspace width="0.25em"></mspace><mtext>rad</mtext></math></div>
+            <math display="block"><mi>Δ</mi><mi>δ</mi><mo>≈</mo><mn>16</mn><mi>θ</mi><mo>=</mo><mn>0.27</mn><mspace width="0.25em"></mspace><mtext>in</mtext></math>
+            <div class="callout-desc">G = E / 2(1 + ν) ≈ 6.45 Msi for titanium, about half of steel's 12.4 Msi.</div>
+          </div>
+        </div>
+        <p>Adding the twist to the beam result gives about 1.30 in, within 13% of the FEM. The rest comes from the joint itself flexing, since the handle isn't perfectly clamped at the drive centerline, and from the modulus in the ANSYS material card, since deflection scales with 1/E. All of these make the wrench more sensitive, not less, so the 1 in requirement is met with margin either way.</p>
+        <p>The baseline run shows how much the support matters. With the upper 0.4 in of its drive clamped, only 0.1 in could twist, and FEM and hand calc agreed within 11%. Our titanium model was held only at the top face, so the full 0.5 in twists, in a material with half the shear modulus.</p>
+
+        <h3>What the FEM Caught</h3>
+        <div class="callout-grid three">
+          <div class="callout-card">
+            <div class="callout-label">FINDING</div>
+            <div class="callout-title">The drive, not the handle, is the most stressed part</div>
+            <div class="callout-desc">The 118.9 ksi peak is just above titanium's conservative 114 ksi yield, so the base of the drive could yield locally at full rated torque. Every handle check passes; the beam model never looked at the drive.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">FIX FOR THE NEXT ITERATION</div>
+            <div class="callout-title">Hardened steel drive and a bigger fillet</div>
+            <div class="callout-desc">Commercial torque wrenches use a hardened alloy steel drive. Against the same 118.9 ksi peak, an M42 drive (370 ksi) would have a static safety factor of 3.1, with its fatigue and crack checks at the fillet as the next thing to run. A larger fillet would also pull the peak down toward the 94.7 ksi nominal torsion stress.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">MODEL CHECKS TO ADD</div>
+            <div class="callout-title">Convergence and a more realistic support</div>
+            <div class="callout-desc">Run a mesh convergence study at the fillet, plot maximum principal stress alongside von Mises, and clamp the upper 0.4 in of the drive like the baseline run instead of only the top face. That last change would also take most of the drive twist out of the deflection.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 07 SUSTAINABILITY ===================== -->
+  <article class="entry" id="sustainability">
+    <div class="entry-head">
+      <span class="entry-index">07</span>
+      <h2 class="entry-title">Weight, Cost, and Sustainability</h2>
+      <span class="entry-sub">Ti-6Al-4V · Granta data</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="hero-substats">
+        <div class="hero-substat">
+          <div class="val">0.62 lb</div>
+          <div class="lbl">HANDLE, DRIVE TO LOAD POINT</div>
+        </div>
+        <div class="hero-substat">
+          <div class="val">$7.65</div>
+          <div class="lbl">MATERIAL COST</div>
+        </div>
+        <div class="hero-substat">
+          <div class="val">Excellent</div>
+          <div class="lbl">FRESH + SALT WATER</div>
+        </div>
+      </div>
+      <div class="entry-text">
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Weight</dt><dd>0.62 lb for the 16 in handle used in the hand calcs, about 0.71 lb for the full 18 in bar and drive as modeled. The baseline handle was 1.04 lb.</dd></div>
+          <div class="kv-row"><dt>Material cost</dt><dd>$7.65 at $12.40/lb, about $8.74 for the full bar. The baseline was $6.26.</dd></div>
+          <div class="kv-row"><dt>Recyclability</dt><dd>Recyclable. Titanium scrap is valuable and gets remelted, but machining chips have to be kept clean and sorted by alloy to be reused.</dd></div>
+          <div class="kv-row"><dt>Machinability</dt><dd>Poor. 38.2 sfm, the slowest of every candidate and about half of 4140's 82 sfm. Machining time and tool wear will likely cost more than the bar stock.</dd></div>
+          <div class="kv-row"><dt>Corrosion</dt><dd>Excellent in both fresh and salt water, so no plating or paint is needed. The baseline M42 was only rated acceptable in fresh water.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 08 REFLECTION ===================== -->
+  <article class="entry" id="reflection">
+    <div class="entry-head">
+      <span class="entry-index">08</span>
+      <h2 class="entry-title">Reflection</h2>
+      <span class="entry-sub">This design is a first step</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="wr-q">
+          <span class="callout-label">QUESTION 1 · OTHER FACTORS</span>
+          <p>What other environmental, economic, safety or aesthetic factors would you consider in a design that you were going to manufacture and sell?</p>
+        </div>
+        <p>For a torque wrench, the biggest safety risk isn't the handle breaking. It's the wrench reading wrong and someone under-torquing a wheel or brake bolt. I'd want to know how accurate the reading is across the whole range and whether it holds calibration after thousands of cycles. ISO 6789 sets those accuracy and calibration requirements for hand torque tools. I'd also shape the grip so the user's hand lands at the 16 in load point every time, since the reading assumes the force is applied there. Economically, titanium's machining time will likely cost more than the metal, so near-net-shape forging is worth looking at, and that would also cut down on scrap from a metal that takes a lot of energy to make. For looks, a clear scale that's easy to read at a glance and a finish that holds up in a toolbox.</p>
+
+        <div class="wr-q">
+          <span class="callout-label">QUESTION 2 · WHAT I'D NEED TO LEARN</span>
+          <p>What additional information, knowledge and skills would you need to acquire to fully design, cost and manufacture such a torque wrench?</p>
+        </div>
+        <p>I'd need to learn how titanium is actually made into parts: machining speeds, tool life, forging, and what tolerances are realistic. I'd need to know how to join a hardened steel drive to a titanium handle without galvanic corrosion, the standards torque tools are certified to, and how to calibrate one. I'd also want a real fatigue test, since 10<sup>5</sup> cycles read off an S-N curve isn't the same as 10<sup>5</sup> cycles on the actual part. For cost, I'd need to understand how a manufacturing quote is built from setup, tooling, and production volume, not just material, and get real quotes for titanium parts.</p>
+
+        <div class="wr-q">
+          <span class="callout-label">QUESTION 3 · WHERE I'D FIND IT</span>
+          <p>Beyond Google searching and AI queries, and if your job depended on it, how would you go about acquiring the requisite knowledge and skills and where might you find needed information?</p>
+        </div>
+        <p>I'd start with the standards themselves (ISO 6789 and ASME B107) and with handbooks like MMPDS and the ASM Handbooks for titanium properties and processing. Then I'd talk to people: machinists who've cut titanium, application engineers at titanium suppliers and cutting tool companies, and engineers at companies that already make torque tools. I'd also buy a few beam-type wrenches, take them apart, and test them on a torque calibrator to see how they actually perform.</p>
+
+        <div class="wr-q">
+          <span class="callout-label">QUESTION 4 · LIFELONG LEARNING</span>
+          <p>As you consider the above questions, why do you think that lifelong learning is essential for engineers? How do you envision yourself approaching continuous learning throughout your career?</p>
+        </div>
+        <p>This project is a good example of why. The beam theory from class got the handle right, but it missed the drive completely, and I only found that because the FEM disagreed with it. No single class or tool covers everything, and materials, software, and standards keep changing. I plan to keep learning by building and testing things, asking experienced engineers and technicians, and digging into any result that surprises me until I understand why.</p>
+      </div>
+    </div>
+  </article>
+
+</section>
+
+<section class="cta-band">
+  <div class="footer-bar"><span>© 2026 James King · MAE 3270 design project with Davis Rattanavijai</span><span>Built &amp; deployed via GitHub Pages</span></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="../../site.js?v=21"></script>
+<script src="../../motion.js?v=21"></script>
+
+</body>
+</html>
