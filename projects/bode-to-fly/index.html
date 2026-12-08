@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="MAE 3260 final group project: a pitch model of the CUAIR Hermes aircraft, built from its geometry, and a comparison of PI and PID controllers for rejecting wind gusts in Simulink.">
+<meta property="og:title" content="Bode to Fly | James King">
+<meta property="og:description" content="Pitch dynamics of the CUAIR Hermes aircraft and PI vs PID gust rejection in Simulink.">
+<meta property="og:image" content="https://jking154.github.io/JKing154/projects/bode-to-fly/img/hermes.jpg">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="../../favicon.png?v=2">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png?v=2">
+<title>Bode to Fly | James King</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css?v=21">
+<style>
+  /* ---- page-only styles for the Bode to Fly write-up ---- */
+
+  .wr .entry-text p{ font-size: 15px; line-height: 1.65; margin: 0 0 16px; }
+  .wr .entry-text h3{ font-size: 18px; letter-spacing: -0.01em; margin: 34px 0 12px; }
+  .wr .entry-text h3:first-child{ margin-top: 0; }
+  .wr .entry-text a{ color: var(--accent); border-bottom: 1px solid var(--accent-soft); }
+  .wr .entry-text a:hover{ border-bottom-color: var(--accent); }
+  .wr sub, .wr sup{ line-height: 0; }
+
+  /* figures: keep the whole image visible, never crop a plot or a page of notes */
+  .wr-fig{ margin: 4px 0 26px; }
+  .wr-fig .img-slot{ aspect-ratio: auto; border: 1px solid var(--hairline); background: #fff; }
+  .wr-fig.dark .img-slot{ background: #121212; }
+  .wr-fig .img-slot img{ height: auto; object-fit: contain; object-position: center; }
+  .wr-fig .img-caption{ text-align: left; font-size: 11.5px; line-height: 1.55; margin-top: 8px; }
+  .wr-fig.narrow{ max-width: 620px; }
+  .wr-fig-grid{ display: grid; gap: 14px; margin: 4px 0 26px; align-items: start; }
+  .wr-fig-grid .wr-fig{ margin: 0; }
+  .wr-fig-grid.two{ grid-template-columns: 1fr 1fr; }
+  .wr-fig-grid.three{ grid-template-columns: repeat(3, 1fr); }
+  .wr-fig-grid.pair-wide{ grid-template-columns: 0.8fr 1fr; }
+  @media (max-width: 760px){
+    .wr-fig-grid.two, .wr-fig-grid.three, .wr-fig-grid.pair-wide{ grid-template-columns: 1fr; }
+  }
+
+  /* equations */
+  .wr math{ font-size: 1.2em; }
+  .wr .callout-card math[display="block"]{ margin: 14px 0 6px; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+  .wr-eq-wide{ grid-column: 1 / -1; }
+  .wr .eq-num{ float: right; font-family: var(--font-mono); font-size: 11px; color: var(--graphite); margin-top: 2px; }
+  @media (max-width: 480px){
+    .wr math{ font-size: 1em; }
+    .wr .callout-card{ padding: 16px 14px; }
+  }
+
+  /* tables */
+  .wr-scroll{ overflow-x: auto; margin: 0 0 18px; }
+  .wr-scroll .data-table{ margin: 0; min-width: 520px; }
+  .wr .data-table td:first-child{ font-family: var(--font-sans); }
+  .wr .data-table td.wr-total{ font-weight: 700; }
+  .wr-note{ font-size: 13px !important; color: var(--graphite); }
+
+  /* hero */
+  .bf-hero-photo{ aspect-ratio: 3 / 2; }
+  .bf-hero-photo img{ object-position: 50% 62%; }
+  .bf-hero-sim{ aspect-ratio: 2048 / 844; background: #fff; }
+  .bf-hero-sim img{ object-fit: contain; }
+  .wr .hero-substats{ flex-wrap: wrap; }
+  .wr .hero-substat{ min-width: 132px; }
+
+  .wr .compare-head, .wr .compare-row{ grid-template-columns: 1.4fr 1fr 28px 1fr 0.8fr; }
+  @media (max-width: 560px){
+    .wr .compare-head, .wr .compare-row{ grid-template-columns: 1.1fr 1fr 16px 1fr; }
+  }
+
+  .wr .resume-actions{ flex-wrap: wrap; margin-bottom: 26px; }
+  .wr-refs{ font-size: 13.5px; color: var(--graphite); padding-left: 18px; }
+  .wr-refs li{ margin-bottom: 6px; }
+</style>
+</head>
+<body class="wr">
+<div class="curtain" aria-hidden="true"><span class="curtain-mark">JK</span><span class="curtain-sub">JAMES KING · MECHANICAL ENGINEERING</span></div>
+<header class="nav">
+  <div class="nav-inner">
+    <a href="../../index.html" class="nav-mark">James King</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">MENU</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="../../index.html">Home</a>
+      <a href="../../internships.html">Internships</a>
+      <a href="../../projects.html">Projects</a>
+      <a href="../../resume.html" class="nav-cta">Resume</a>
+      <a href="https://linkedin.com/in/jamesk2" target="_blank" rel="noopener">LinkedIn ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-band">
+<div class="bp-grid"></div>
+<div class="page-header">
+  <div class="eyebrow">MAE 3260 · FINAL GROUP PROJECT · FALL 2026</div>
+  <h1>Bode to Fly</h1>
+  <p>A pitch model of CUAIR's Hermes aircraft, built from its geometry and flight conditions, and a comparison of PI and PID controllers that use the ailerons to hold level flight through a wind gust. Group project with Joseph Bellighieri, Joseph D'Arcangelo, and Gavin Sneyd.</p>
+</div>
+</div>
+
+<section class="content">
+
+  <nav class="jump-nav" aria-label="Jump to section">
+    <a href="#overview">Overview</a>
+    <a href="#model">Equation of Motion</a>
+    <a href="#constants">Constants</a>
+    <a href="#open-loop">Open Loop</a>
+    <a href="#requirements">Requirements</a>
+    <a href="#simulink">Simulink</a>
+    <a href="#results">PI vs PID</a>
+    <a href="#report">Report</a>
+  </nav>
+
+  <!-- ===================== 00 OVERVIEW ===================== -->
+  <article class="entry" id="overview">
+    <div class="entry-head">
+      <span class="entry-index">00</span>
+      <h2 class="entry-title">Overview</h2>
+      <span class="entry-sub">CUAIR Hermes · pitch control in level flight</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="hero-feature">
+        <div class="hero-left">
+          <div class="hero-number">
+            <div class="hero-number-val"><span data-countup="5.8" data-suffix="°">5.8°</span></div>
+            <div class="hero-number-label">PEAK PITCH DEVIATION WITH PID · LIMIT 10°</div>
+          </div>
+          <div class="hero-substats">
+            <div class="hero-substat">
+              <div class="val">21°</div>
+              <div class="lbl">SAME GUST, NO CONTROLLER</div>
+            </div>
+            <div class="hero-substat">
+              <div class="val">−21%</div>
+              <div class="lbl">PEAK VS. PI CONTROLLER</div>
+            </div>
+          </div>
+          <p class="hero-blurb">On its own, Hermes is stable, but a steady 15 N·m gust would hold its nose about 21° off level, twice our limit. A PID controller on the ailerons keeps the worst deviation to 5.8° and has the plane back to level about 2 s after the gust ends. A PI controller also stays inside the limits but swings further and takes longer to recover.</p>
+        </div>
+        <div class="hero-right">
+          <div class="bento-cell bf-hero-photo">
+            <img src="img/hermes.jpg" alt="The CUAIR Hermes aircraft on grass: a carbon fiber fuselage, high wing, twin tail booms with a V-tail, and four vertical lift propellers">
+            <span class="bento-cap">CUAIR HERMES</span>
+          </div>
+          <div class="bento-cell bf-hero-sim">
+            <img src="img/simulink-model.png" alt="Simulink block diagram of the closed pitch loop: reference, error, PID controller, aileron gain, gust disturbance, and the aircraft transfer function">
+            <span class="bento-cap">SIMULINK PITCH LOOP</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry-text">
+        <h3>The Problem</h3>
+        <p>Hermes is a student-built aircraft from CUAIR, Cornell's autonomous aircraft team. It flies about 100 ft up at an average of 23 m/s and follows a course on its own using a flight controller. In flight it is constantly pushed around by wind, and it responds by moving its control surfaces.</p>
+        <p>We modeled Hermes flying straight and level at a set altitude and designed a controller that brings its pitch back to level after a gust by deflecting the ailerons. The full problem is very complex, so we made assumptions that let us solve it with the tools from this semester of system dynamics: an equation of motion, transfer functions, state space, and Simulink.</p>
+
+        <h3>Assumptions</h3>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Flight</dt><dd>Level and steady. Deflections and gusts are small, and the flight path angle γ = 0.</dd></div>
+          <div class="kv-row"><dt>Conditions</dt><dd>Constant 23 m/s at about 100 ft and 40 °F, so ρ = 1.267 kg/m³ and dynamic pressure q̄ = 335.1 N/m².</dd></div>
+          <div class="kv-row"><dt>Pitch</dt><dd>Pitch angle equals angle of attack (θ = α), so one variable describes the whole system.</dd></div>
+          <div class="kv-row"><dt>Control</dt><dd>Pitch is controlled by deflecting both ailerons together by the same angle δ. The ruddervators stay at 0°.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 01 EQUATION OF MOTION ===================== -->
+  <article class="entry" id="model">
+    <div class="entry-head">
+      <span class="entry-index">01</span>
+      <h2 class="entry-title">Equation of Motion</h2>
+      <span class="entry-sub">Sum of moments about the center of gravity</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>Summing the pitching moments about the center of gravity gives a single second-order ODE in α. The aileron deflection δ is the input we control, and the gust moment M<sub>T</sub> is the disturbance we want the controller to reject.</p>
+
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">EQUATION OF MOTION <span class="eq-num">(1)</span></div>
+            <math display="block"><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub><mi>α̈</mi><mo>−</mo><msub><mi>M</mi><mi>q</mi></msub><mi>α̇</mi><mo>−</mo><msub><mi>M</mi><mi>α</mi></msub><mi>α</mi><mo>=</mo><msub><mi>K</mi><mi>δ</mi></msub><mi>δ</mi><mo>+</mo><msub><mi>M</mi><mi>T</mi></msub></math>
+            <div class="callout-desc">I<sub>yy</sub> is the pitch moment of inertia, M<sub>α</sub> the pitch stiffness, M<sub>q</sub> the pitch damping, K<sub>δ</sub> how much pitching moment the ailerons make per radian of deflection, and M<sub>T</sub> the moment from a wind gust.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">CONTROL TO ANGLE</div>
+            <math display="block"><msub><mi>G</mi><mi>δ</mi></msub><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>α</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow><mrow><mi>δ</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><msub><mi>K</mi><mi>δ</mi></msub><mrow><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub><msup><mi>s</mi><mn>2</mn></msup><mo>−</mo><msub><mi>M</mi><mi>q</mi></msub><mi>s</mi><mo>−</mo><msub><mi>M</mi><mi>α</mi></msub></mrow></mfrac></math>
+            <div class="callout-desc">Laplace transform of (1) with zero initial conditions and no gust.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">GUST TO ANGLE</div>
+            <math display="block"><msub><mi>G</mi><mi>T</mi></msub><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>α</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow><mrow><msub><mi>M</mi><mi>T</mi></msub><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub><msup><mi>s</mi><mn>2</mn></msup><mo>−</mo><msub><mi>M</mi><mi>q</mi></msub><mi>s</mi><mo>−</mo><msub><mi>M</mi><mi>α</mi></msub></mrow></mfrac></math>
+            <div class="callout-desc">Same plant, driven by the gust instead. The output is α(s) = G<sub>δ</sub>δ + G<sub>T</sub>M<sub>T</sub>.</div>
+          </div>
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">STATE SPACE · x<sub>1</sub> = α, x<sub>2</sub> = α̇</div>
+            <math display="block"><msub><mi>ẋ</mi><mn>1</mn></msub><mo>=</mo><msub><mi>x</mi><mn>2</mn></msub></math>
+            <math display="block"><msub><mi>ẋ</mi><mn>2</mn></msub><mo>=</mo><mfrac><msub><mi>M</mi><mi>α</mi></msub><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub></mfrac><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><mfrac><msub><mi>M</mi><mi>q</mi></msub><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub></mfrac><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mfrac><msub><mi>K</mi><mi>δ</mi></msub><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub></mfrac><mi>δ</mi><mo>+</mo><mfrac><mn>1</mn><msub><mi>I</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub></mfrac><msub><mi>M</mi><mi>T</mi></msub></math>
+            <math display="block"><mi>y</mi><mo>=</mo><msub><mi>x</mi><mn>1</mn></msub></math>
+            <div class="callout-desc">The same model in state space form, with pitch angle as the output. The handwritten version below shows it in matrix form.</div>
+          </div>
+        </div>
+
+        <div class="wr-fig-grid pair-wide">
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/eom-transfer-functions.png" alt="Handwritten derivation of the equation of motion and the two transfer functions" loading="lazy"></div>
+            <p class="img-caption">The equation of motion and both transfer functions, from the report.</p>
+          </div>
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/state-space.png" alt="Handwritten state space form of the pitch model" loading="lazy"></div>
+            <p class="img-caption">State space form, from the report.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 02 CONSTANTS ===================== -->
+  <article class="entry" id="constants">
+    <div class="entry-head">
+      <span class="entry-index">02</span>
+      <h2 class="entry-title">Finding the Constants</h2>
+      <span class="entry-sub">From Hermes geometry and flight conditions</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <h3>Inputs</h3>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Air</dt><dd>P = 100,960 Pa at 100 ft and 40 °F, ρ = P/(R<sub>air</sub>T) = 1.267 kg/m³, V = 23 m/s, q̄ = ½ρV² = 335.1 N/m²</dd></div>
+          <div class="kv-row"><dt>Wing</dt><dd>Area S = 0.7938 m², mean aerodynamic chord c̄ = 0.32 m, aspect ratio 8, taper ratio 0.65, Clark Y airfoil</dd></div>
+          <div class="kv-row"><dt>Tail</dt><dd>Lever arm l<sub>T</sub> = 1.026 m, horizontal area S<sub>H</sub> = 0.1731 m², tail volume coefficient V<sub>H</sub> = 0.700, efficiency η<sub>T</sub> = 0.9, C<sub>Lα,T</sub> = 4.1 rad⁻¹</dd></div>
+          <div class="kv-row"><dt>Ailerons</dt><dd>From 0.685 m to 1.16 m out on each wing, so b<sub>a</sub> = 0.95 m total, with a 0.0902 m mean chord</dd></div>
+        </dl>
+
+        <h3>How Each Constant Was Found</h3>
+        <div class="callout-grid">
+          <div class="callout-card">
+            <div class="callout-label">PITCH INERTIA · I<sub>yy</sub> = 1.72 kg·m²</div>
+            <div class="callout-desc">Summed the pitch inertia of each major part about the CG, treating the fuselage as a uniform box and the other parts as point masses or thin plates. The breakdown is in the table below.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">PITCH STIFFNESS · M<sub>α</sub> = −41.5 N·m/rad</div>
+            <math display="block"><msub><mi>M</mi><mi>α</mi></msub><mo>=</mo><mi>q̄</mi><mi>S</mi><mi>c̄</mi><msub><mi>C</mi><mrow><mi>m</mi><mi>α</mi></mrow></msub><mspace width="1em"></mspace><msub><mi>C</mi><mrow><mi>m</mi><mi>α</mi></mrow></msub><mo>=</mo><mo>−</mo><msub><mi>C</mi><mrow><mi>L</mi><mi>α</mi></mrow></msub><mo>·</mo><mtext>SM</mtext></math>
+            <div class="callout-desc">A finite wing correction on 2π gives C<sub>Lα</sub> = 4.85 rad⁻¹ (AR = 8, Oswald e = 0.85). With the CG at the wing quarter chord and a typical UAV static margin of 0.1, C<sub>mα</sub> = −0.485 rad⁻¹.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">PITCH DAMPING · M<sub>q</sub> = −10.8 N·m/(rad/s)</div>
+            <math display="block"><msub><mi>M</mi><mi>q</mi></msub><mo>=</mo><mi>q̄</mi><mfrac><mrow><mi>S</mi><msup><mi>c̄</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>V</mi></mrow></mfrac><msub><mi>C</mi><mrow><mi>m</mi><mi>q</mi></mrow></msub></math>
+            <div class="callout-desc">The tail does about 90% of the damping: C<sub>mq,T</sub> = −2η<sub>T</sub>V<sub>H</sub>C<sub>Lα,T</sub>(l<sub>T</sub>/c̄) = −16.57 rad⁻¹. Adding the wing's share gives C<sub>mq</sub> = −18.2 rad⁻¹.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">AILERON EFFECTIVENESS · K<sub>δ</sub> = −26.8 N·m/rad</div>
+            <math display="block"><msub><mi>K</mi><mi>δ</mi></msub><mo>=</mo><mi>q̄</mi><mi>S</mi><mi>c̄</mi><msub><mi>C</mi><mrow><mi>m</mi><mi>δ</mi></mrow></msub><mspace width="1em"></mspace><msub><mi>C</mi><mrow><mi>m</mi><mi>δ</mi></mrow></msub><mo>=</mo><mo>−</mo><msub><mi>C</mi><mrow><mi>L</mi><mi>δ</mi></mrow></msub><mfrac><mrow><msub><mi>x</mi><mi>δ</mi></msub><mo>−</mo><msub><mi>x</mi><mrow><mi>c</mi><mi>g</mi></mrow></msub></mrow><mi>c̄</mi></mfrac></math>
+            <div class="callout-desc">A 0.282 aileron chord ratio gives a flap effectiveness τ = 0.5, and the ailerons cover 0.371 of the wing area, so C<sub>Lδ</sub> ≈ 0.9 rad⁻¹. Their lift acts 0.35c̄ behind the CG, giving C<sub>mδ</sub> = −0.315 rad⁻¹.</div>
+          </div>
+        </div>
+
+        <h3>Pitch Inertia Breakdown</h3>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Part</th><th>Model</th><th>Mass</th><th>I about CG</th></tr></thead>
+            <tbody>
+              <tr><td>Fuselage</td><td>Uniform 0.26 × 0.18 × 0.9 m box, m(L² + h²)/12</td><td>9.85 kg</td><td>0.691 kg·m²</td></tr>
+              <tr><td>Props and booms</td><td>Point masses at ±0.5 m</td><td>1.85 kg</td><td>0.463 kg·m²</td></tr>
+              <tr><td>Tail</td><td>Point mass at l<sub>T</sub> = 1.026 m</td><td>0.5 kg</td><td>0.526 kg·m²</td></tr>
+              <tr><td>Wing</td><td>Thin plate across the 0.32 m chord, mc²/12</td><td>2.93 kg</td><td>0.025 kg·m²</td></tr>
+              <tr><td>Landing gear</td><td>Point masses at ±0.15 m</td><td>0.75 kg</td><td>0.017 kg·m²</td></tr>
+              <tr><td class="wr-total">Total, I<sub>yy</sub></td><td></td><td></td><td class="wr-total">1.72 kg·m²</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Results</h3>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Constant</th><th>Value</th><th>Unit</th><th>What it is</th></tr></thead>
+            <tbody>
+              <tr><td>I<sub>yy</sub></td><td>1.72</td><td>kg·m²</td><td>Pitch moment of inertia</td></tr>
+              <tr><td>M<sub>α</sub></td><td>−41.5</td><td>N·m/rad</td><td>Static pitch stiffness</td></tr>
+              <tr><td>M<sub>q</sub></td><td>−10.8</td><td>N·m/(rad/s)</td><td>Pitch damping</td></tr>
+              <tr><td>K<sub>δ</sub></td><td>−26.8</td><td>N·m/rad</td><td>Aileron effectiveness</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>The damping term M<sub>q</sub> is the least intuitive of the four. When the plane pitches nose up, the tail moves down through the air. That changes the tail's angle of attack and makes a moment that pushes back against the rotation. Since this moment depends on how fast the plane is rotating, it multiplies α̇ instead of α. K<sub>δ</sub> is negative because deflecting the ailerons trailing edge down pitches the nose down.</p>
+
+        <div class="wr-fig-grid three">
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/constants-1.png" alt="Hand calculations, page 1: flight conditions, wing and tail geometry, and inertia of the fuselage, props and booms" loading="lazy"></div>
+            <p class="img-caption">Conditions, geometry, and the start of I<sub>yy</sub>.</p>
+          </div>
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/constants-2.png" alt="Hand calculations, page 2: total pitch inertia, pitch stiffness and pitch damping" loading="lazy"></div>
+            <p class="img-caption">I<sub>yy</sub> total, M<sub>α</sub>, and M<sub>q</sub>.</p>
+          </div>
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/constants-3.png" alt="Hand calculations, page 3: aileron effectiveness and a summary of the four constants" loading="lazy"></div>
+            <p class="img-caption">K<sub>δ</sub> and the summary of all four.</p>
+          </div>
+        </div>
+        <p class="wr-note">The full hand calculations from the report. Click any page to enlarge it.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 03 OPEN LOOP ===================== -->
+  <article class="entry" id="open-loop">
+    <div class="entry-head">
+      <span class="entry-index">03</span>
+      <h2 class="entry-title">Open-Loop Response</h2>
+      <span class="entry-sub">The plane with no controller</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>Plugging in the constants and dividing by I<sub>yy</sub>:</p>
+
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">NORMALIZED EQUATION OF MOTION <span class="eq-num">(2)</span></div>
+            <math display="block"><mi>α̈</mi><mo>+</mo><mn>6.28</mn><mi>α̇</mi><mo>+</mo><mn>24.0</mn><mi>α</mi><mo>=</mo><mo>−</mo><mn>15.6</mn><mi>δ</mi><mo>+</mo><mn>0.581</mn><msub><mi>M</mi><mi>T</mi></msub></math>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">AILERON TO PITCH <span class="eq-num">(3)</span></div>
+            <math display="block"><msub><mi>G</mi><mi>δ</mi></msub><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mo>−</mo><mn>26.8</mn></mrow><mrow><mn>1.72</mn><msup><mi>s</mi><mn>2</mn></msup><mo>+</mo><mn>10.8</mn><mi>s</mi><mo>+</mo><mn>41.5</mn></mrow></mfrac></math>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">GUST TO PITCH <span class="eq-num">(4)</span></div>
+            <math display="block"><msub><mi>G</mi><mi>T</mi></msub><mo>(</mo><mi>s</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1.72</mn><msup><mi>s</mi><mn>2</mn></msup><mo>+</mo><mn>10.8</mn><mi>s</mi><mo>+</mo><mn>41.5</mn></mrow></mfrac></math>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-substats">
+        <div class="hero-substat">
+          <div class="val">4.90 rad/s</div>
+          <div class="lbl">NATURAL FREQUENCY ω<sub>n</sub></div>
+        </div>
+        <div class="hero-substat">
+          <div class="val">0.64</div>
+          <div class="lbl">DAMPING RATIO ζ</div>
+        </div>
+        <div class="hero-substat">
+          <div class="val">7.3%</div>
+          <div class="lbl">OVERSHOOT</div>
+        </div>
+        <div class="hero-substat">
+          <div class="val">1.27 s</div>
+          <div class="lbl">SETTLING TIME, 4/(ζω<sub>n</sub>)</div>
+        </div>
+      </div>
+
+      <div class="entry-text" style="margin-top: 24px;">
+        <p>Comparing (2) with the standard second-order form gives ω<sub>n</sub> = 4.90 rad/s and ζ = 0.64. The poles are at s = −3.14 ± 3.76j, both in the left half plane, so the plane is stable on its own and slightly underdamped.</p>
+        <p>Stable isn't the same as level, though. Setting the derivatives to zero for a constant gust gives α<sub>ss</sub> = M<sub>T</sub>/41.3, about 1.4° of pitch for every 1 N·m of gust. As long as the gust keeps pushing, the plane stays tilted and never comes back to level on its own. For the 15 N·m gust we simulate below, that's about 21°, twice our 10° limit. This is the main reason the plane needs a controller.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 04 REQUIREMENTS ===================== -->
+  <article class="entry" id="requirements">
+    <div class="entry-head">
+      <span class="entry-index">04</span>
+      <h2 class="entry-title">Performance Requirements</h2>
+      <span class="entry-sub">Judged on gust rejection</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>We care most about disturbance rejection, so the controller is judged on how far the plane strays from its flight angle and how quickly it comes back. The control surface angle is a secondary limit.</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Requirement</th><th>Limit</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>Max flight angle deviation</td><td>10° (0.1745 rad)</td><td>Avoid flow separation and loss of lift</td></tr>
+              <tr><td>Max control surface angle</td><td>±30° (0.5235 rad)</td><td>Avoid damaging the control surfaces and separation over them</td></tr>
+              <tr><td>5% settling time</td><td>5 s after the gust ends</td><td>Recover in time for another gust that comes right after</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>We tested both PI and PID control. Both have an integral term, which is there to drive steady-state error to zero, since even a small leftover pitch error has a big effect on the aerodynamics of the aircraft.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 05 SIMULINK ===================== -->
+  <article class="entry" id="simulink">
+    <div class="entry-head">
+      <span class="entry-index">05</span>
+      <h2 class="entry-title">Simulink Model and Tuning</h2>
+      <span class="entry-sub">15 N·m gust for 4 s · Simulink PID Tuner</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="img-wrap wr-fig">
+          <div class="img-slot"><img src="img/simulink-model.png" alt="Simulink model: a zero reference input, error summing junction, PID controller, aileron angle to torque gain, gust disturbance added to the torque, and the torque to flight angle transfer function feeding back" loading="lazy"></div>
+          <p class="img-caption">The Simulink model. The reference is level flight (0 rad). The controller sets the aileron angle, a gain turns that into a pitching moment, the gust adds its own moment, and the plant turns the total into a flight angle that feeds back.</p>
+        </div>
+
+        <p>We modeled the wind gust as a step that applies a 15 N·m disturbance moment for four seconds, turning on at t = 1 s and off at t = 5 s. We tuned each controller with Simulink's built-in PID Tuner.</p>
+
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Controller</th><th>K<sub>P</sub></th><th>K<sub>I</sub></th><th>K<sub>D</sub></th></tr></thead>
+            <tbody>
+              <tr><td>PID</td><td>3.196</td><td>8.943</td><td>0.282</td></tr>
+              <tr><td>PI</td><td>3.076</td><td>5.579</td><td>–</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 06 RESULTS ===================== -->
+  <article class="entry" id="results">
+    <div class="entry-head">
+      <span class="entry-index">06</span>
+      <h2 class="entry-title">PI vs. PID</h2>
+      <span class="entry-sub">Pitch angle response to the gust</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="wr-fig-grid two">
+          <div class="img-wrap wr-fig dark">
+            <div class="img-slot"><img src="img/pid-response.png" alt="PID response: pitch rises to about 0.10 rad when the gust starts at 1 s, swings to about −0.086 rad when it ends at 5 s, and is back to zero by about 7 s" loading="lazy"></div>
+            <p class="img-caption">Tuned PID. Pitch angle in rad vs. time in s.</p>
+          </div>
+          <div class="img-wrap wr-fig dark">
+            <div class="img-slot"><img src="img/pi-response.png" alt="PI response: pitch rises to about 0.128 rad when the gust starts at 1 s, swings to about −0.111 rad when it ends at 5 s, and is back to zero by about 8 s" loading="lazy"></div>
+            <p class="img-caption">Tuned PI. Pitch angle in rad vs. time in s.</p>
+          </div>
+        </div>
+
+        <div class="compare">
+          <div class="compare-head"><span>FROM THE PLOTS</span><span>PI</span><span></span><span class="new">PID</span><span>CHANGE</span></div>
+          <div class="compare-row"><span class="metric">Peak, gust starts</span><span class="old">0.128 rad · 7.3°</span><span class="arrow">→</span><span class="new">0.101 rad · 5.8°</span><span class="delta">−21%</span></div>
+          <div class="compare-row"><span class="metric">Peak, gust ends</span><span class="old">0.111 rad · 6.4°</span><span class="arrow">→</span><span class="new">0.086 rad · 4.9°</span><span class="delta">−23%</span></div>
+          <div class="compare-row"><span class="metric">Back to level</span><span class="old">≈ 3 s after</span><span class="arrow">→</span><span class="new">≈ 2 s after</span><span class="delta">FASTER</span></div>
+          <div class="compare-row"><span class="metric">10° limit</span><span class="old">Passes</span><span class="arrow">→</span><span class="new">Passes</span><span class="delta neutral">BOTH</span></div>
+        </div>
+
+        <p>Both responses spike when the gust starts and swing the other way when it stops. That overshoot comes from how we modeled the gust: it switches on and off instantly as a step, and the controller needs a moment to respond to each sudden change.</p>
+        <p>The two controllers behave similarly, but the PID doesn't stray as far from the flight angle and gets back to it faster. That makes sense, because the derivative term reacts to how fast the error is changing and pushes back before the error grows. Both meet our requirements, but the PID controller does a better job, so we recommend PID for Hermes' gust rejection.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 07 REPORT ===================== -->
+  <article class="entry" id="report">
+    <div class="entry-head">
+      <span class="entry-index">07</span>
+      <h2 class="entry-title">Full Report</h2>
+      <span class="entry-sub">10 pages · PDF</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>The full group report, <em>Bode to Fly: Systems Analysis of Hermes Control Surfaces</em>, by Joseph Bellighieri, Joseph D'Arcangelo, James King, and Gavin Sneyd.</p>
+      </div>
+      <div class="resume-actions">
+          <a href="bode-to-fly-report.pdf" class="btn btn-primary" target="_blank" rel="noopener">Open the report ↗</a>
+          <a href="bode-to-fly-report.pdf" class="btn btn-secondary" download>Download PDF ↓</a>
+      </div>
+      <div class="entry-text">
+        <h3>References</h3>
+        <ol class="wr-refs">
+          <li>CUAir, "CUAir," cuair.org. <a href="https://cuair.org/" target="_blank" rel="noopener">https://cuair.org/</a> (accessed Dec. 7, 2026).</li>
+        </ol>
+      </div>
+    </div>
+  </article>
+
+</section>
+
+<section class="cta-band">
+  <div class="footer-bar"><span>© 2026 James King · MAE 3260 group project with Joseph Bellighieri, Joseph D'Arcangelo, and Gavin Sneyd</span><span>Built &amp; deployed via GitHub Pages</span></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="../../site.js?v=21"></script>
+<script src="../../motion.js?v=21"></script>
+
+</body>
+</html>
