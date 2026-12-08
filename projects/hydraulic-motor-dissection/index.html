@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="MAE 3230 fluid-mechanical dissection: a teardown of a Hydro-Gear HGM-E low-speed, high-torque hydraulic wheel motor, and the fluid mechanics that turn pressurized oil into shaft torque.">
+<meta property="og:title" content="Inside a Hydraulic Wheel Motor | James King">
+<meta property="og:description" content="Teardown and fluid mechanics of a Hydro-Gear HGM-E gerotor wheel motor.">
+<meta property="og:image" content="https://jking154.github.io/JKing154/projects/hydraulic-motor-dissection/img/teardown-layout.jpg">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="../../favicon.png?v=2">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png?v=2">
+<title>Inside a Hydraulic Wheel Motor | James King</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../style.css?v=21">
+<style>
+  /* ---- page-only styles for the hydraulic motor dissection write-up ---- */
+
+  .wr .entry-text p{ font-size: 15px; line-height: 1.65; margin: 0 0 16px; }
+  .wr .entry-text h3{ font-size: 18px; letter-spacing: -0.01em; margin: 34px 0 12px; }
+  .wr .entry-text h3:first-child{ margin-top: 0; }
+  .wr .entry-text a{ color: var(--accent); border-bottom: 1px solid var(--accent-soft); }
+  .wr .entry-text a:hover{ border-bottom-color: var(--accent); }
+  .wr sub, .wr sup{ line-height: 0; }
+
+  /* figures: keep the whole image visible, never crop a photo or a page of notes */
+  .wr-fig{ margin: 4px 0 26px; }
+  .wr-fig .img-slot{ aspect-ratio: auto; border: 1px solid var(--hairline); background: #fff; }
+  .wr-fig .img-slot img{ height: auto; object-fit: contain; object-position: center; }
+  .wr-fig .img-caption{ text-align: left; font-size: 11.5px; line-height: 1.55; margin-top: 8px; }
+  .wr-fig.narrow{ max-width: 620px; }
+  .wr-fig-grid{ display: grid; gap: 14px; margin: 4px 0 26px; align-items: start; }
+  .wr-fig-grid .wr-fig{ margin: 0; }
+  .wr-fig-grid.two{ grid-template-columns: 1fr 1fr; }
+  .wr-fig-grid.two.narrow{ max-width: 620px; }
+  .wr-fig-grid.pair-wide{ grid-template-columns: 0.8fr 1fr; }
+  .wr-stack{ display: grid; gap: 14px; }
+  @media (max-width: 760px){
+    .wr-fig-grid.two, .wr-fig-grid.pair-wide{ grid-template-columns: 1fr; }
+  }
+
+  /* equations */
+  .wr math{ font-size: 1.2em; }
+  .wr .callout-card math[display="block"]{ margin: 14px 0 6px; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+  .wr-eq-wide{ grid-column: 1 / -1; }
+  .wr .eq-num{ float: right; font-family: var(--font-mono); font-size: 11px; color: var(--graphite); margin-top: 2px; }
+  @media (max-width: 480px){
+    .wr math{ font-size: 1em; }
+    .wr .callout-card{ padding: 16px 14px; }
+  }
+
+  /* tables */
+  .wr-scroll{ overflow-x: auto; margin: 0 0 18px; }
+  .wr-scroll .data-table{ margin: 0; min-width: 520px; }
+  .wr .data-table td:first-child{ font-family: var(--font-sans); }
+  .wr .data-table td.wr-strong{ font-weight: 700; }
+  .wr-note{ font-size: 13px !important; color: var(--graphite); }
+
+  /* hero */
+  .hm-hero-layout{ aspect-ratio: 1800 / 679; background: #fff; }
+  .hm-hero-layout img{ object-fit: contain; }
+  .hm-hero-hand{ aspect-ratio: 1298 / 736; }
+  .wr .hero-substats{ flex-wrap: wrap; }
+  .wr .hero-substat{ min-width: 132px; }
+
+  .wr-refs{ font-size: 13.5px; color: var(--graphite); padding-left: 18px; }
+  .wr-refs li{ margin-bottom: 6px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body class="wr">
+<div class="curtain" aria-hidden="true"><span class="curtain-mark">JK</span><span class="curtain-sub">JAMES KING · MECHANICAL ENGINEERING</span></div>
+<header class="nav">
+  <div class="nav-inner">
+    <a href="../../index.html" class="nav-mark">James King</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">MENU</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="../../index.html">Home</a>
+      <a href="../../internships.html">Internships</a>
+      <a href="../../projects.html">Projects</a>
+      <a href="../../resume.html" class="nav-cta">Resume</a>
+      <a href="https://linkedin.com/in/jamesk2" target="_blank" rel="noopener">LinkedIn ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-band">
+<div class="bp-grid"></div>
+<div class="page-header">
+  <div class="eyebrow">MAE 3230 · FLUID-MECHANICAL DISSECTION · FALL 2026</div>
+  <h1>Inside a Hydraulic Wheel Motor</h1>
+  <p>We took apart a Hydro-Gear HGM-E low-speed, high-torque wheel motor to see how it turns pressurized oil into shaft torque, then worked out the fluid mechanics that govern it. Group project with Davis Rattansvija, Gavin Sneyd, James Kurtis, and Aryaman Roongta.</p>
+</div>
+</div>
+
+<section class="content">
+
+  <nav class="jump-nav" aria-label="Jump to section">
+    <a href="#overview">Overview</a>
+    <a href="#inside">Inside</a>
+    <a href="#fluid-path">Fluid Path</a>
+    <a href="#mass">Mass Conservation</a>
+    <a href="#performance">Performance</a>
+    <a href="#reynolds">Reynolds Number</a>
+    <a href="#design">Why This Design</a>
+    <a href="#service">Service Life</a>
+    <a href="#sources">Sources</a>
+  </nav>
+
+  <!-- ===================== 00 OVERVIEW ===================== -->
+  <article class="entry" id="overview">
+    <div class="entry-head">
+      <span class="entry-index">00</span>
+      <h2 class="entry-title">Overview</h2>
+      <span class="entry-sub">Hydro-Gear HGM-E · fixed-displacement gerotor motor</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="hero-feature">
+        <div class="hero-left">
+          <div class="hero-number">
+            <div class="hero-number-val"><span data-countup="1560" data-prefix="≈ ">≈ 1,560</span></div>
+            <div class="hero-number-label">REYNOLDS NUMBER IN THE DISTRIBUTOR PORTS · LAMINAR</div>
+          </div>
+          <div class="hero-substats">
+            <div class="hero-substat">
+              <div class="val">40 L/min</div>
+              <div class="lbl">OIL FLOW RATE</div>
+            </div>
+            <div class="hero-substat">
+              <div class="val">3.66 m/s</div>
+              <div class="lbl">MEAN PORT VELOCITY</div>
+            </div>
+            <div class="hero-substat">
+              <div class="val">6 · 7</div>
+              <div class="lbl">STAR LOBES · RING ROLLERS</div>
+            </div>
+          </div>
+          <p class="hero-blurb">A pump outside the motor pushes oil in at high pressure, and it leaves at low pressure. Inside, a six-lobe star gear sits in a ring of seven rollers, and the gaps between them form sealed pockets. A disc valve that turns with the shaft feeds high-pressure oil to the pockets that are growing and drains the ones that are shrinking. The pressure difference across the star turns it, and the output shaft turns with it.</p>
+        </div>
+        <div class="hero-right">
+          <div class="bento-cell hm-hero-layout">
+            <img src="img/teardown-layout.jpg" alt="Every part of the motor laid out in a row on a workbench, hand-labeled: motor shaft and cardan shaft, main housing, spacer washer, balance plate, disc valve, distributor plate, gearwheel set, and end cap">
+            <span class="bento-cap">FULL TEARDOWN</span>
+          </div>
+          <div class="bento-cell hm-hero-hand">
+            <img src="img/gerotor-in-hand.jpg" alt="Gloved hands holding the gearwheel set: a six-lobe star gear with a splined center inside a ring of seven cylindrical rollers">
+            <span class="bento-cap">GEARWHEEL SET</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry-text">
+        <h3>The Motor</h3>
+        <p>The Hydro-Gear HGM-E is a fixed-displacement hydraulic motor built for low-speed, high-torque work, like driving the wheels of a tractor. It converts hydraulic energy into mechanical energy: oil enters from an external pump at high pressure and exits at a lower pressure, and that pressure difference makes the torque that turns the output shaft.</p>
+        <p>We wanted to answer three questions: what path does the oil take, what equations predict the motor's speed and torque, and why is it designed the way it is?</p>
+
+        <h3>Models We Used</h3>
+        <dl class="kv-list">
+          <div class="kv-row"><dt>Incompressible</dt><dd>The oil's density is constant. When a pocket's volume shrinks, the oil doesn't compress; its pressure rises and it's pushed out.</dd></div>
+          <div class="kv-row"><dt>Control volume</dt><dd>Each pocket of the gearwheel set is a control volume. Mass conservation comes from the Reynolds transport theorem.</dd></div>
+          <div class="kv-row"><dt>No-penetration</dt><dd>No oil crosses the solid walls of a pocket, so all flow in or out goes through the valve openings.</dd></div>
+          <div class="kv-row"><dt>Laminar</dt><dd>Flow through the distributor ports is at Re ≈ 1,560, below the transition to turbulence.</dd></div>
+          <div class="kv-row"><dt>Ideal motor</dt><dd>For the speed and torque equations: no internal leakage and no friction, so all hydraulic power becomes shaft power.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 01 INSIDE ===================== -->
+  <article class="entry" id="inside">
+    <div class="entry-head">
+      <span class="entry-index">01</span>
+      <h2 class="entry-title">What's Inside</h2>
+      <span class="entry-sub">The teardown</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="img-wrap wr-fig">
+          <div class="img-slot"><img src="img/teardown-layout.jpg" alt="Every part of the motor laid out in a row on a workbench, hand-labeled: motor shaft and cardan shaft, main housing, spacer washer, balance plate, disc valve, distributor plate, gearwheel set, and end cap" loading="lazy"></div>
+          <p class="img-caption">Every major part in the order it comes out: the motor and cardan shafts, main housing, spacer washer, balance plate, disc valve, distributor plate, gearwheel set, and end cap.</p>
+        </div>
+
+        <p>Five parts do the fluid-mechanical work. The numbers match the manufacturer's exploded view below.</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Part</th><th>No.</th><th>Job</th></tr></thead>
+            <tbody>
+              <tr><td>Gearwheel set</td><td>21</td><td>The displacement mechanism: a six-lobe star inside a ring of seven rollers. The pockets between them grow and shrink as the star moves.</td></tr>
+              <tr><td>Distributor plate</td><td>18</td><td>Fixed. Its passages carry oil between the disc valve and each pocket.</td></tr>
+              <tr><td>Disc valve</td><td>15</td><td>Turns with the shaft and directs oil to the right pockets at the right time.</td></tr>
+              <tr><td>Cardan shaft</td><td>19</td><td>Couples the star to the output shaft and keeps the disc valve in time with it.</td></tr>
+              <tr><td>Motor shaft</td><td>11</td><td>The mechanical output.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="wr-fig-grid pair-wide">
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/exploded-view.jpg" alt="Manufacturer's exploded view of the HGM-E motor with 26 numbered parts; parts 11, 15, 18, 19, and 21 are circled in red" loading="lazy"></div>
+            <p class="img-caption">Exploded view of the HGM-E from the Hydro-Gear service manual, with the five key parts circled.</p>
+          </div>
+          <div class="wr-stack">
+            <div class="img-wrap wr-fig">
+              <div class="img-slot"><img src="img/star-and-shaft.jpg" alt="The cardan shaft being lifted out of the star gear, which sits inside the roller ring on top of the distributor plate" loading="lazy"></div>
+              <p class="img-caption">Lifting the cardan shaft out of the star. Its splines mesh with the star's center.</p>
+            </div>
+            <div class="img-wrap wr-fig">
+              <div class="img-slot"><img src="img/disc-valve-in-housing.jpg" alt="The main housing held in a gloved hand, with the motor shaft sticking out and the slotted disc valve visible around it" loading="lazy"></div>
+              <p class="img-caption">The disc valve, still seated in the main housing around the shaft.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 02 FLUID PATH ===================== -->
+  <article class="entry" id="fluid-path">
+    <div class="entry-head">
+      <span class="entry-index">02</span>
+      <h2 class="entry-title">The Fluid Path</h2>
+      <span class="entry-sub">High pressure in, low pressure out</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <div class="wr-fig-grid pair-wide">
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/oil-pockets.jpg" alt="Close-up of the gearwheel set with the pockets between the star and the rollers shaded blue to show where oil sits" loading="lazy"></div>
+            <p class="img-caption">The pockets between the star and the rollers, shaded blue, are where the oil sits.</p>
+          </div>
+          <div>
+            <h3>Why Oil?</h3>
+            <p>Hydraulic oil does two jobs. It lubricates the star, rollers, and valve as they slide against each other, and it's nearly incompressible. The motor depends on the second one: when a pocket gets smaller, the oil in it can't compress, so its pressure goes up instead. That's what lets a pressure difference push on the star.</p>
+            <h3>Where It Goes</h3>
+            <p>Oil enters through a port in the main housing, passes through the turning disc valve, then through the fixed distributor plate into the pockets of the gearwheel set. High-pressure oil fills the pockets on one side of the star while the pockets on the other side drain at low pressure. The pressure difference turns the star, and as it turns, the disc valve connects each pocket that has finished filling to the low-pressure outlet.</p>
+          </div>
+        </div>
+
+        <h3>Commutator Timing</h3>
+        <p>The distributor plate is fixed and the disc valve turns with the shaft, so together they act like the commutator in an electric motor. They line up so that every pocket that is <strong>growing</strong> is connected to <strong>high pressure</strong>, and every pocket that is <strong>shrinking</strong> is connected to <strong>low pressure</strong>. That combination gets the most work out of the oil:</p>
+
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">WORK OVER ONE CYCLE <span class="eq-num">(1)</span></div>
+            <math display="block"><mi>W</mi><mo>=</mo><mo>∮</mo><mi>p</mi><mspace width="0.2em"></mspace><mi>d</mi><mi>V</mi><mo>=</mo><msub><mo>∫</mo><mtext>growing</mtext></msub><mi>p</mi><mspace width="0.2em"></mspace><mi>d</mi><mi>V</mi><mo>+</mo><msub><mo>∫</mo><mtext>shrinking</mtext></msub><mi>p</mi><mspace width="0.2em"></mspace><mi>d</mi><mi>V</mi></math>
+            <div class="callout-desc">While a pocket grows (dV &gt; 0) it's at high pressure, so that term is large and positive. While it shrinks (dV &lt; 0) it's at low pressure, so the negative term is small. If the timing were off, a shrinking pocket would have to push out high-pressure oil and cancel out much of the work.</div>
+          </div>
+        </div>
+
+        <div class="wr-fig-grid two narrow">
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/distributor-plate-a.jpg" alt="One face of the distributor plate: a ring of round holes and smaller slots around a needle bearing in the center" loading="lazy"></div>
+            <p class="img-caption">Distributor plate, valve side, with a needle bearing in the center.</p>
+          </div>
+          <div class="img-wrap wr-fig">
+            <div class="img-slot"><img src="img/distributor-plate-b.jpg" alt="The other face of the distributor plate, with its ring of holes and an O-ring groove around the edge" loading="lazy"></div>
+            <p class="img-caption">Distributor plate, gearwheel side. The O-ring around the edge seals it against the gearwheel set.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 03 MASS CONSERVATION ===================== -->
+  <article class="entry" id="mass">
+    <div class="entry-head">
+      <span class="entry-index">03</span>
+      <h2 class="entry-title">Conservation of Mass</h2>
+      <span class="entry-sub">One pocket as a control volume</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>Take one pocket of the gearwheel set as the control volume. Its control surface is made of solid walls (the star, the rollers, the ring, and the plates on either side) plus the openings to the disc valve. The Reynolds transport theorem applied to mass gives:</p>
+
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">MASS CONSERVATION <span class="eq-num">(2)</span></div>
+            <math display="block"><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mo>∫</mo><mi>V</mi></msub><mi>ρ</mi><mspace width="0.2em"></mspace><mi>d</mi><mi>V</mi><mo>+</mo><msub><mo>∫</mo><mi>S</mi></msub><mi>ρ</mi><mo>(</mo><mi mathvariant="bold">u</mi><mo>·</mo><mi>n̂</mi><mo>)</mo><mspace width="0.2em"></mspace><mi>d</mi><mi>A</mi><mo>=</mo><mn>0</mn></math>
+            <div class="callout-desc">The rate of change of mass inside the pocket plus the net mass flowing out through its surface is zero.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">CONSTANT DENSITY <span class="eq-num">(3)</span></div>
+            <math display="block"><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>+</mo><msub><mo>∫</mo><mi>S</mi></msub><mo>(</mo><mi mathvariant="bold">u</mi><mo>·</mo><mi>n̂</mi><mo>)</mo><mspace width="0.2em"></mspace><mi>d</mi><mi>A</mi><mo>=</mo><mn>0</mn></math>
+            <div class="callout-desc">The oil is incompressible, so ρ divides out and mass conservation becomes volume conservation.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">NO-PENETRATION <span class="eq-num">(4)</span></div>
+            <math display="block"><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mo>−</mo><msub><mo>∫</mo><mtext>ports</mtext></msub><mo>(</mo><mi mathvariant="bold">u</mi><mo>·</mo><mi>n̂</mi><mo>)</mo><mspace width="0.2em"></mspace><mi>d</mi><mi>A</mi></math>
+            <div class="callout-desc">No oil crosses the solid walls, so the only velocity normal to the surface is through the inlet and outlet openings.</div>
+          </div>
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">FOR EACH POCKET <span class="eq-num">(5)</span></div>
+            <math display="block"><mfrac><mrow><mi>d</mi><mi>V</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi>Q</mi><mtext>in</mtext></msub><mo>−</mo><msub><mi>Q</mi><mtext>out</mtext></msub></math>
+            <div class="callout-desc">A pocket can only grow as fast as oil flows into it. Since the pockets' size is set by the star's position, this ties the flow rate to how fast the star turns.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 04 PERFORMANCE ===================== -->
+  <article class="entry" id="performance">
+    <div class="entry-head">
+      <span class="entry-index">04</span>
+      <h2 class="entry-title">Performance Equations</h2>
+      <span class="entry-sub">Speed, torque, and power</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>The motor is fixed displacement: every revolution of the output shaft passes the same volume of oil, V<sub>d</sub>. With that, three equations predict how it performs.</p>
+
+        <div class="callout-grid">
+          <div class="callout-card">
+            <div class="callout-label">ROTATIONAL SPEED <span class="eq-num">(6)</span></div>
+            <math display="block"><mi>N</mi><mo>=</mo><mfrac><mi>Q</mi><msub><mi>V</mi><mi>d</mi></msub></mfrac></math>
+            <div class="callout-desc">The flow rate Q = dV/dt divided by the volume per revolution gives revolutions per unit time. Assumes no internal leakage.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">OUTPUT TORQUE <span class="eq-num">(7)</span></div>
+            <math display="block"><mi>T</mi><mo>=</mo><mfrac><mrow><mi>Δ</mi><mi>p</mi><mspace width="0.15em"></mspace><msub><mi>V</mi><mi>d</mi></msub></mrow><mrow><mn>2</mn><mi>π</mi></mrow></mfrac></math>
+            <div class="callout-desc">Over one revolution the oil does work W<sub>hyd</sub> = Δp·A·d = Δp·V<sub>d</sub>, and the shaft does W<sub>mech</sub> = T·2π. Setting them equal gives (7). Assumes no friction or leakage.</div>
+          </div>
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">CONSERVATION OF POWER <span class="eq-num">(8)</span></div>
+            <math display="block"><mi>Δ</mi><mi>p</mi><mspace width="0.15em"></mspace><mi>Q</mi><mo>=</mo><mi>T</mi><mi>ω</mi></math>
+            <div class="callout-desc">Hydraulic power in, P<sub>hyd</sub> = Δp·Q, equals mechanical power out, P<sub>mech</sub> = T·ω. Assumes 100% efficiency. It's consistent with the other two: with ω = 2πN, multiplying (6) and (7) gives back (8).</div>
+          </div>
+        </div>
+
+        <p>Read together, these say <strong>flow rate sets the speed and the pressure difference sets the torque</strong>. Displacement trades one for the other: for the same pump, a motor with a bigger V<sub>d</sub> turns slower but makes more torque. That's the trade a low-speed, high-torque motor is built around.</p>
+
+        <div class="img-wrap wr-fig">
+          <div class="img-slot"><img src="img/governing-equations.jpg" alt="Handwritten derivations: Q = dV/dt and N = Q/Vd; hydraulic work equals mechanical work giving T = Δp Vd / 2π; hydraulic power equals mechanical power giving Δp Q = T ω" loading="lazy"></div>
+          <p class="img-caption">Our hand derivations of speed, torque, and power.</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 05 REYNOLDS ===================== -->
+  <article class="entry" id="reynolds">
+    <div class="entry-head">
+      <span class="entry-index">05</span>
+      <h2 class="entry-title">Reynolds Number</h2>
+      <span class="entry-sub">Flow through the distributor plate ports</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>We defined the Reynolds number for the round ports in the distributor plate, using the port's inner diameter as the length scale and the mean velocity through it:</p>
+
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Variable</th><th>Meaning</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>ρ</td><td>Oil density</td><td>870 kg/m³</td></tr>
+              <tr><td>μ</td><td>Dynamic viscosity</td><td>0.031 Pa·s</td></tr>
+              <tr><td>L</td><td>Port inner diameter</td><td>0.6 in = 0.01524 m</td></tr>
+              <tr><td>Q</td><td>Flow rate</td><td>40 L/min = 6.67 × 10⁻⁴ m³/s</td></tr>
+              <tr><td>A</td><td>Port area, πL²/4</td><td>1.82 × 10⁻⁴ m²</td></tr>
+              <tr><td>U</td><td>Mean velocity, Q/A</td><td>3.66 m/s</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">REYNOLDS NUMBER <span class="eq-num">(9)</span></div>
+            <math display="block"><mi>Re</mi><mo>=</mo><mfrac><mrow><mi>ρ</mi><mi>U</mi><mi>L</mi></mrow><mi>μ</mi></mfrac><mo>=</mo><mfrac><mrow><mn>870</mn><mo>×</mo><mn>3.66</mn><mo>×</mo><mn>0.01524</mn></mrow><mn>0.031</mn></mfrac><mo>≈</mo><mn>1,560</mn></math>
+            <div class="callout-desc">Below the transition to turbulence at about 2,300, so the flow through the ports is laminar.</div>
+          </div>
+        </div>
+
+        <p>Laminar flow is what we want here. It avoids the turbulent mixing and extra pressure loss that turbulence brings as oil passes through the distributor plate, so more of the pump's pressure reaches the pockets where it becomes torque. On the Moody diagram, laminar flow sits on the f = 64/Re line, which gives a friction factor of about 0.041 at Re ≈ 1,560.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 06 DESIGN ===================== -->
+  <article class="entry" id="design">
+    <div class="entry-head">
+      <span class="entry-index">06</span>
+      <h2 class="entry-title">Why This Design?</h2>
+      <span class="entry-sub">Efficiency vs. torque · compared to a jack and a turbine</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>The gearwheel set balances two goals that pull against each other.</p>
+
+        <div class="callout-grid">
+          <div class="callout-card">
+            <div class="callout-label">EFFICIENCY</div>
+            <math display="block"><mi>Δ</mi><mi>P</mi><mo>=</mo><mi>f</mi><mo>·</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>ρ</mi><msup><mi>U</mi><mn>2</mn></msup><mo>·</mo><mfrac><mi>L</mi><mi>d</mi></mfrac></math>
+            <div class="callout-desc">Flow through the gearwheel set loses pressure like flow through a pipe. To waste less of the oil's energy, the wetted surface area should be as small as possible.</div>
+          </div>
+          <div class="callout-card">
+            <div class="callout-label">TORQUE</div>
+            <math display="block"><mi>F</mi><mo>=</mo><mi>P</mi><mo>·</mo><mi>A</mi></math>
+            <div class="callout-desc">But torque comes from pressure acting on the star. The more of the star's surface the high-pressure oil can push on, the larger the force, and the more torque the motor makes.</div>
+          </div>
+        </div>
+
+        <h3>Compared to a Hydraulic Jack</h3>
+        <p>A hydraulic jack and this motor run on the same physics. Both use pressurized, nearly incompressible oil, both rely on Pascal's law to transmit pressure through it, and both use a pressure difference to do mechanical work.</p>
+        <div class="callout-grid">
+          <div class="callout-card wr-eq-wide">
+            <div class="callout-label">PASCAL'S LAW</div>
+            <math display="block"><msub><mi>P</mi><mn>1</mn></msub><mo>=</mo><msub><mi>P</mi><mn>2</mn></msub><mspace width="1.5em"></mspace><mfrac><msub><mi>F</mi><mn>1</mn></msub><msub><mi>A</mi><mn>1</mn></msub></mfrac><mo>=</mo><mfrac><msub><mi>F</mi><mn>2</mn></msub><msub><mi>A</mi><mn>2</mn></msub></mfrac></math>
+          </div>
+        </div>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th></th><th>Hydraulic jack</th><th>Hydraulic motor</th></tr></thead>
+            <tbody>
+              <tr><td>Output</td><td>Linear lifting motion</td><td>Continuous rotation and torque</td></tr>
+              <tr><td>Main parts</td><td>Cylinder, reservoir, and pump</td><td>Rotating gearwheel set and chambers</td></tr>
+              <tr><td>What sets the output</td><td>Piston force = pressure × piston area</td><td>Flow rate sets speed; pressure difference sets torque</td></tr>
+              <tr><td>Used for</td><td>Lifting vehicles, machinery, and other loads</td><td>Driving wheels, fans, and other rotating equipment</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Why Not a Turbine?</h3>
+        <p>A turbine also turns fluid energy into rotation, but it's the wrong tool for a wheel motor.</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th></th><th>Turbine</th><th>Hydraulic motor</th></tr></thead>
+            <tbody>
+              <tr><td>Works by</td><td>Extracting energy from the fluid's velocity</td><td>A pressure difference across enclosed chambers</td></tr>
+              <tr><td>Best suited for</td><td>Continuous flow with the right head and flow rate</td><td>High torque at low RPM, and predictable torque because the displacement is fixed</td></tr>
+              <tr><td>Specific speed</td><td>0.3–5</td><td>Extremely low</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A wheel needs a lot of torque at low speed. A positive-displacement motor makes that directly, while a turbine works best at high speed and would need a large gear reduction to do the same job.</p>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 07 SERVICE ===================== -->
+  <article class="entry" id="service">
+    <div class="entry-head">
+      <span class="entry-index">07</span>
+      <h2 class="entry-title">Mechanical Design and Service Life</h2>
+      <span class="entry-sub">Built for tractors</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <p>This motor is designed for tractors, so it has to be heavy duty, handle dirt and weather, run for hours at a time, and need little maintenance. It also has to keep viscous and friction losses low and stand up to the loads on a wheel. Those needs show up in the parts we found inside:</p>
+        <div class="wr-scroll">
+          <table class="data-table">
+            <thead><tr><th>Design choice</th><th>Benefit</th></tr></thead>
+            <tbody>
+              <tr><td>Needle bearings</td><td>Reduce friction and support shaft loads</td></tr>
+              <tr><td>O-rings and shaft seals</td><td>Prevent external leakage</td></tr>
+              <tr><td>Balance plate</td><td>Equalizes hydraulic forces</td></tr>
+              <tr><td>Precision gearwheel surfaces</td><td>Keep the pockets sealed and reduce internal leakage</td></tr>
+              <tr><td>Bolted end cover</td><td>Gives access to the internal parts for service</td></tr>
+              <tr><td>Replaceable bearings and seals</td><td>Simplify maintenance and extend service life</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <div class="rule rule-light"></div>
+
+  <!-- ===================== 08 SOURCES ===================== -->
+  <article class="entry" id="sources">
+    <div class="entry-head">
+      <span class="entry-index">08</span>
+      <h2 class="entry-title">Sources</h2>
+      <span class="entry-sub">Manufacturer documentation</span>
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-text">
+        <ol class="wr-refs">
+          <li>Hydro-Gear, <em>HGM-E LSHT Wheel Motor Service and Repair Manual</em>, BLN-52198, Oct. 2004. Hosted by Toro: <a href="https://www.toro.com/getpub/29739" target="_blank" rel="noopener">toro.com (PDF)</a>. Also at <a href="https://mymowerparts.com/pdf/Hydro-Gear-Transmission-Transaxle-Service-Repair-Manuals/HGM-10E%20HGM-15E%20HGM-18E%20HGM-24E%20LSHT%20Wheel%20Motor%20BLN-52198%20Hydro%20Gear%20Service%20and%20Repair%20Manual.pdf" target="_blank" rel="noopener">mymowerparts.com (PDF)</a></li>
+        </ol>
+      </div>
+    </div>
+  </article>
+
+</section>
+
+<section class="cta-band">
+  <div class="footer-bar"><span>© 2026 James King · MAE 3230 group project with Davis Rattansvija, Gavin Sneyd, James Kurtis, and Aryaman Roongta</span><span>Built &amp; deployed via GitHub Pages</span></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="../../site.js?v=21"></script>
+<script src="../../motion.js?v=21"></script>
+
+</body>
+</html>
